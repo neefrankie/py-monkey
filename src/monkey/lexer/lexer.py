@@ -161,7 +161,7 @@ class Lexer:
 
     def __next__(self) -> Token:
         token = self.next_token()
-        if token.typ == TokenType.EOF:
+        if token.type == TokenType.EOF:
             raise StopIteration
 
         return token
