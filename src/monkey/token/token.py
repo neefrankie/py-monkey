@@ -42,11 +42,11 @@ class TokenType(StrEnum):
 
 @dataclass(slots=True, frozen=True)
 class Token:
-    typ: TokenType
+    type: TokenType
     literal: str
 
     def __str__(self) -> str:
-        return f'{self.typ.name}({self.literal})'
+        return f'{self.type.name}({self.literal})'
 
 def lookup_ident(ident: str) -> TokenType:
     match ident:
