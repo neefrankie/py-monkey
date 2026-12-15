@@ -1,0 +1,403 @@
+from monkey.token import (
+    TokenType,
+)
+from monkey.lexer import Lexer
+from monkey.ast import (
+    Program,
+    Statement,
+    Expression,
+    LetStatement,
+    ReturnStatement,
+    ExpressionStatement,
+    Identifier,
+    IntegerLiteral,
+    PrefixExpression,
+    InfixExpression,
+    Boolean,
+    IfExpression,
+    BlockStatement,
+    FunctionLiteral,
+)
+
+from .precedence import Precedence
+
+def get_precedence(token_type: TokenType) -> Precedence:
+    match token_type:
+        case TokenType.EQ | TokenType.NOT_EQ:
+            return Precedence.EQUALS
+        case TokenType.LT | TokenType.GT:
+            return Precedence.LESSGREATER
+        case TokenType.PLUS | TokenType.MINUS:
+            return Precedence.SUM
+        case TokenType.SLASH | TokenType.ASTERISK:
+            return Precedence.PRODUCT
+        case _:
+            return Precedence.LOWEST
+        
+
+
+class Parser:
+    def __init__(self, lexer: Lexer):
+        self.lexer = lexer
+        self.current_token = self.lexer.next_token()
+        self.peek_token = self.lexer.next_token()
+        self._errors: list[str] = []
+
+    def errors(self) -> list[str]:
+        return self._errors
+
+    def advance(self):
+        self.current_token = self.peek_token
+        self.peek_token = self.lexer.next_token()
+
+    def current_token_is(self, t: TokenType) -> bool:
+        return self.current_token.type == t
+
+    def peek_token_is(self, t: TokenType) -> bool:
+        return self.peek_token.type == t
+
+    def expect_peek(self, t: TokenType) -> bool:
+        if self.peek_token_is(t):
+            self.advance()
+            return True
+        else:
+            self._errors.append(
+                f"Expected next token to be {t}, got {self.peek_token.type} instead"
+            )
+            return False
+
+    def peek_precedence(self) -> Precedence:
+        return get_precedence(self.peek_token.type)
+
+    def current_precedence(self) -> Precedence:
+        return get_precedence(self.current_token.type)
+
+    def parse_program(self) -> Program | None:
+        program = Program()
+
+        while self.current_token.type != TokenType.EOF:
+            stmt = self.parse_statement()
+            if stmt is not None:
+                program.statements.append(stmt)
+
+            self.advance()
+
+        return None
+
+    def parse_statement(self) -> Statement | None:
+        match self.current_token.type:
+            case TokenType.LET:
+                return self.parse_let_statement()
+            case TokenType.RETURN:
+                return self.parse_return_statement()
+            case _:
+                return self.parse_expression_statement()
+
+    def parse_let_statement(self) -> LetStatement | None:
+        let_token = self.current_token # let
+
+        if not self.expect_peek(TokenType.IDENT): # x
+            return None
+
+        ident_token = self.current_token
+        name = Identifier(
+            token=ident_token, 
+            value=ident_token.literal
+        )
+
+        if not self.expect_peek(TokenType.ASSIGN): # =
+            return None
+        # current token is =
+
+        self.advance() # skip =
+
+        value = self.parse_expression(Precedence.LOWEST)
+
+        if self.peek_token_is(TokenType.SEMICOLON):
+            self.advance()
+
+        # let x = 5;
+        return LetStatement(
+            token=let_token, # let
+            name=name, # x
+            value=value, # 5
+        )
+
+    def parse_return_statement(self) -> ReturnStatement | None:
+        return_token = self.current_token # return
+        self.advance() # skip return
+
+        return_value = self.parse_expression(Precedence.LOWEST)
+
+        if self.peek_token_is(TokenType.SEMICOLON):
+            self.advance()
+
+        return ReturnStatement(
+            token=return_token,
+            return_value=return_value,
+        )
+
+    def parse_expression_statement(self) -> ExpressionStatement | None:
+        token = self.current_token
+        expr = self.parse_expression(Precedence.LOWEST)
+
+        if self.peek_token_is(TokenType.SEMICOLON):
+            self.advance()
+
+        return ExpressionStatement(
+            token=token,
+            expression=expr,
+        )
+
+    def parse_expression(self, precedence: Precedence) -> Expression | None:
+        # fn_name, 5, -5, !true
+        left_exp = self.parse_prefix_expression()
+        if left_exp is None:
+            return None
+
+        # 5 + 5:
+        # start precedence: LOWEST
+        # 5 -> curren token
+        # + -> peek token, peek precedence: SUM
+        while not self.peek_token_is(TokenType.SEMICOLON) and precedence < self.peek_precedence():
+            # Current left_exp will be combined with next expression.
+            infix_exp = self.parse_infix_expression(left_exp)
+            if infix_exp is None:
+                return None
+            # The whole expression becomes left expression
+            # so that it goes deeper in the tree if it could
+            # be combined with next expression.
+            left_exp = infix_exp
+
+        return left_exp
+
+    def parse_prefix_expression(self) -> Expression | None:
+        current_token = self.current_token
+        match current_token.type:
+            case TokenType.IDENT:
+                return Identifier(
+                    token=current_token,
+                    value=current_token.literal,
+                )
+            case TokenType.INT:
+                val = int(current_token.literal)
+                return IntegerLiteral(
+                    token=current_token,
+                    value=val,
+                )
+            case TokenType.BANG | TokenType.MINUS:
+                self.advance() # after prefix ! or -
+                right = self.parse_expression(Precedence.PREFIX)
+                return PrefixExpression(
+                    token=current_token, # !, -
+                    operator=current_token.literal,
+                    right=right,
+                )
+            case TokenType.TRUE | TokenType.FALSE:
+                return Boolean(
+                    token=current_token,
+                    value=self.current_token_is(TokenType.TRUE),
+                )
+            case TokenType.LPAREN:
+                self.advance() # after (
+                exp = self.parse_grouped_expression()
+                if not self.expect_peek(TokenType.RPAREN):
+                    return None
+                return exp
+            case TokenType.IF:
+                return self.parse_if_expression()
+            case TokenType.FUNCTION:
+                return self.parse_function_literal()
+            case _:
+                msg = f"no prefix parse function for {current_token} found"
+                self._errors.append(msg)
+
+    def parse_grouped_expression(self) -> Expression | None:
+        self.advance() # after (
+
+        expr = self.parse_expression(Precedence.LOWEST) # consume until )
+
+        if not self.expect_peek(TokenType.RPAREN):
+            return None
+
+        # if reaching ), expect_peek() will consume it, so current token stops at )
+
+        return expr
+
+    def parse_if_expression(self) -> Expression | None:
+        if_token = self.current_token
+        if not self.peek_token_is(TokenType.LPAREN): # (
+            return None
+
+        self.advance() # to (
+        condition = self.parse_expression(Precedence.LOWEST) # parse prefix for (
+        if condition is None:
+            return None
+
+        if not self.expect_peek(TokenType.RPAREN):
+            return None
+
+        if not self.expect_peek(TokenType.LBRACE): # to {
+            return None
+
+        consequence = self.parse_block_statement()
+
+        alternative: BlockStatement | None = None
+        if self.peek_token_is(TokenType.ELSE):
+            self.advance()
+
+            if not self.expect_peek(TokenType.LBRACE):
+                return None
+
+            alternative = self.parse_block_statement()
+
+        return IfExpression(
+            token=if_token,
+            condition=condition,
+            consequence=consequence,
+            alternative=alternative,
+        )
+
+    def parse_block_statement(self) -> BlockStatement | None:
+        lbrace_token = self.current_token
+        statements: list[Statement] = []
+
+        self.advance()
+
+        while not self.current_token_is(TokenType.RBRACE) and not self.current_token_is(TokenType.EOF):
+            stmt = self.parse_statement()
+            if stmt is not None:
+                statements.append(stmt)
+            self.advance()
+
+        # current token stops at } or EOF.
+
+        return BlockStatement(
+            token=lbrace_token,
+            statements=statements,
+        )
+
+    def parse_function_literal(self) -> Expression | None:
+        fn_token = self.current_token
+
+        if not self.expect_peek(TokenType.LPAREN): # move to (
+            return None
+
+        parameters = self.parse_function_parameters() # parse after (
+
+        if not self.expect_peek(TokenType.LBRACE): # move to {
+            return None
+
+        body = self.parse_block_statement()
+
+        return FunctionLiteral(
+            token=fn_token,
+            parameters=parameters,
+            body=body,
+        )
+
+    def parse_function_parameters(self) -> list[Identifier]:
+        if self.peek_token_is(TokenType.RPAREN): # no parameters
+            self.advance()
+            return []
+
+        identifiers: list[Identifier] = []
+
+        self.advance() # skip (
+        ident = Identifier(
+            token=self.current_token,
+            value=self.current_token.literal,
+        )
+        identifiers.append(ident)
+
+        while self.peek_token_is(TokenType.COMMA):
+            self.advance() # to ,
+            self.advance() # skip ,
+
+            ident = Identifier(
+                token=self.current_token,
+                value=self.current_token.literal,
+            )
+            identifiers.append(ident)
+
+        if not self.peek_token_is(TokenType.RPAREN):
+            return []
+
+        return identifiers
+
+    def parse_infix_expression(self, left: Expression) -> Expression | None:
+        match self.peek_token.type:
+            # Whether next token is one of +, -, *, /, ==, !=, <, >, ()
+            case (
+                TokenType.PLUS
+                | TokenType.MINUS
+                | TokenType.SLASH
+                | TokenType.ASTERISK
+                | TokenType.EQ
+                | TokenType.NOT_EQ
+                | TokenType.LT
+                | TokenType.GT
+                | TokenType.LPAREN
+            ):
+                self.advance() # move to the infix operator.
+                infix_token = self.current_token
+                precedence = self.current_precedence()
+                self.advance() # after infix operator.
+                # 5      +      5       -           4
+                #    precedence <  peek_precedence
+                right = self.parse_expression(precedence)
+                return InfixExpression(
+                    token=infix_token,
+                    left=left,
+                    operator=infix_token.literal,
+                    right=right,
+                )
+
+            case TokenType.LPAREN:
+                fn_token = self.current_token # function name
+                args = self.parse_call_arguments()
+                return CallExpression(
+                    token=fn_token,
+                    function=left,
+                    arguments=args,
+                )
+
+            case _:
+                return None
+
+    def parse_call_arguments(self) -> list[Expression]:
+        args: list[Expression] = []
+
+        # Empty arguments.
+        if self.peek_token_is(TokenType.RPAREN): # next token is)
+            self.advance() # move to )
+            return args
+
+        self.advance() # first arg
+        arg = self.parse_expression(Precedence.LOWEST)
+        assert arg is not None
+        args.append(arg)
+
+        while self.peek_token_is(TokenType.COMMA):
+            self.advance() # move to ,
+            self.advance() # skip ,
+            arg = self.parse_expression(Precedence.LOWEST)
+            assert arg is not None
+            args.append(arg)
+
+        if not self.expect_peek(TokenType.RPAREN):
+            return []
+
+        return args
+
+
+    
+        
+
+
+
+
+
+
+        
+
