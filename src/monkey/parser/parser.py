@@ -73,7 +73,7 @@ class Parser:
     def current_precedence(self) -> Precedence:
         return get_precedence(self.current_token.type)
 
-    def parse_program(self) -> Program | None:
+    def parse_program(self) -> Program:
         program = Program()
 
         while self.current_token.type != TokenType.EOF:
@@ -83,7 +83,7 @@ class Parser:
 
             self.advance()
 
-        return None
+        return program
 
     def parse_statement(self) -> Statement | None:
         match self.current_token.type:
