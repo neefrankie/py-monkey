@@ -17,6 +17,7 @@ from monkey.ast import (
     IfExpression,
     BlockStatement,
     FunctionLiteral,
+    CallExpression,
 )
 
 from .precedence import Precedence
@@ -327,7 +328,7 @@ class Parser:
 
     def parse_infix_expression(self, left: Expression) -> Expression | None:
         match self.peek_token.type:
-            # Whether next token is one of +, -, *, /, ==, !=, <, >, ()
+            # Whether next token is one of +, -, *, /, ==, !=, <, >
             case (
                 TokenType.PLUS
                 | TokenType.MINUS
@@ -337,7 +338,6 @@ class Parser:
                 | TokenType.NOT_EQ
                 | TokenType.LT
                 | TokenType.GT
-                | TokenType.LPAREN
             ):
                 self.advance() # move to the infix operator.
                 infix_token = self.current_token
