@@ -1,4 +1,5 @@
 from dataclasses import dataclass, field
+from typing import Sequence
 
 from monkey.token import Token
 
@@ -107,8 +108,8 @@ class IfExpression(Expression):
 
 @dataclass(slots=True)
 class FunctionLiteral(Expression):
-    token: Token
-    parameters: list[Identifier] = field(default_factory=list)
+    token: Token # fn
+    parameters: Sequence[Identifier] = field(default_factory=list)
     body: BlockStatement | None = None
 
     def token_literal(self) -> str:
@@ -129,7 +130,7 @@ class FunctionLiteral(Expression):
 class CallExpression(Expression):
     token: Token
     function: Expression
-    arguments: list[Expression]
+    arguments: Sequence[Expression]
 
     def token_literal(self) -> str:
         return self.token.literal
