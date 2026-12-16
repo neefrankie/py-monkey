@@ -130,8 +130,8 @@ class Parser:
 
         return_value = self.parse_expression(Precedence.LOWEST)
 
-        if self.peek_token_is(TokenType.SEMICOLON):
-            self.advance()
+        if not self.expect_peek(TokenType.SEMICOLON):
+            return None
 
         return ReturnStatement(
             token=return_token,
@@ -279,7 +279,7 @@ class Parser:
         )
 
     def parse_function_literal(self) -> Expression | None:
-        fn_token = self.current_token
+        fn_token = self.current_token # fn
 
         if not self.expect_peek(TokenType.LPAREN): # move to (
             return None
