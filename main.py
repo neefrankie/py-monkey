@@ -1,26 +1,5 @@
 import os
-
-from monkey.lexer import Lexer
-
-PROMPT = ">> "
-
-def start():
-    while True:
-        line = input(PROMPT)
-
-        if not line:
-            return
-        
-        line = line.strip()
-        if line == "exit":
-            return
-        
-        lexer = Lexer(line)
-
-        for tok in lexer:
-            print(tok)
-
-        
+from monkey.repl import start
 
 def main():
     uer = os.getenv('USER', '')
