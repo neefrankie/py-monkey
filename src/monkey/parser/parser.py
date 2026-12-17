@@ -32,6 +32,8 @@ def get_precedence(token_type: TokenType) -> Precedence:
             return Precedence.SUM
         case TokenType.SLASH | TokenType.ASTERISK:
             return Precedence.PRODUCT
+        case TokenType.LPAREN:
+            return Precedence.CALL
         case _:
             return Precedence.LOWEST
         
@@ -63,7 +65,7 @@ class Parser:
             return True
         else:
             self._errors.append(
-                f"Expected next token to be {t}, got {self.peek_token.type} instead"
+                f"Expected next token to be {t}, got {self.peek_token} instead. Current token: {self.current_token}"
             )
             return False
 
@@ -152,6 +154,7 @@ class Parser:
 
     def parse_expression(self, precedence: Precedence) -> Expression | None:
         # fn_name, 5, -5, !true
+        # function call name belongs here.
         left_exp = self.parse_prefix_expression()
         if left_exp is None:
             return None
@@ -160,10 +163,14 @@ class Parser:
         # start precedence: LOWEST
         # 5 -> curren token
         # + -> peek token, peek precedence: SUM
-        while not self.peek_token_is(TokenType.SEMICOLON) and precedence < self.peek_precedence():
+        while (
+            not self.peek_token_is(TokenType.SEMICOLON)
+            and precedence < self.peek_precedence()
+        ):
             # Current left_exp will be combined with next expression.
             infix_exp = self.parse_infix_expression(left_exp)
             if infix_exp is None:
+                self._errors.append("expected infix_exp. got none.")
                 return None
             # The whole expression becomes left expression
             # so that it goes deeper in the tree if it could
@@ -174,6 +181,7 @@ class Parser:
 
     def parse_prefix_expression(self) -> Expression | None:
         current_token = self.current_token
+        
         match current_token.type:
             case TokenType.IDENT:
                 return Identifier(
@@ -190,7 +198,7 @@ class Parser:
                 self.advance() # after prefix ! or -
                 right = self.parse_expression(Precedence.PREFIX)
                 if right is None:
-                    self._errors.append(f'prefix operator {current_token} should have right operand. got none')
+                    self._errors.append(f'Expected expression after ! or -. got none')
                     return None
                 
                 return PrefixExpression(
@@ -204,10 +212,7 @@ class Parser:
                     value=self.current_token_is(TokenType.TRUE),
                 )
             case TokenType.LPAREN:
-                self.advance() # after (
                 exp = self.parse_grouped_expression()
-                if not self.expect_peek(TokenType.RPAREN):
-                    return None
                 return exp
             case TokenType.IF:
                 return self.parse_if_expression()
@@ -216,6 +221,53 @@ class Parser:
             case _:
                 msg = f"no prefix parse function for {current_token} found"
                 self._errors.append(msg)
+
+    def parse_infix_expression(self, left: Expression) -> Expression | None:
+        match self.peek_token.type:
+            # Whether next token is one of +, -, *, /, ==, !=, <, >
+            case (
+                TokenType.PLUS
+                | TokenType.MINUS
+                | TokenType.SLASH
+                | TokenType.ASTERISK
+                | TokenType.EQ
+                | TokenType.NOT_EQ
+                | TokenType.LT
+                | TokenType.GT
+            ):
+                self.advance() # move to the infix operator.
+                infix_token = self.current_token
+                precedence = self.current_precedence()
+                self.advance() # after infix operator.
+                # 5      +      5       -           4
+                #    precedence <  peek_precedence
+                right = self.parse_expression(precedence)
+
+                if right is None:
+                    self._errors.append('infix expression should have right operand. got none')
+                    return None
+                
+                return InfixExpression(
+                    token=infix_token,
+                    left=left,
+                    operator=infix_token.literal,
+                    right=right,
+                )
+
+            case TokenType.LPAREN: # if next token is '('
+                self.advance() # move to '('
+                lp_token = self.current_token # (
+                args = self.parse_call_arguments()
+                
+                return CallExpression(
+                    token=lp_token,
+                    function=left, # funciton name
+                    arguments=args,
+                )
+
+            case _:
+                self._errors.append(f'no infix defined for {self.current_token}')
+                return None
 
     def parse_grouped_expression(self) -> Expression | None:
         self.advance() # after (
@@ -226,7 +278,6 @@ class Parser:
             return None
 
         # if reaching ), expect_peek() will consume it, so current token stops at )
-
         return expr
 
     def parse_if_expression(self) -> Expression | None:
@@ -333,47 +384,7 @@ class Parser:
 
         return identifiers
 
-    def parse_infix_expression(self, left: Expression) -> Expression | None:
-        match self.peek_token.type:
-            # Whether next token is one of +, -, *, /, ==, !=, <, >
-            case (
-                TokenType.PLUS
-                | TokenType.MINUS
-                | TokenType.SLASH
-                | TokenType.ASTERISK
-                | TokenType.EQ
-                | TokenType.NOT_EQ
-                | TokenType.LT
-                | TokenType.GT
-            ):
-                self.advance() # move to the infix operator.
-                infix_token = self.current_token
-                precedence = self.current_precedence()
-                self.advance() # after infix operator.
-                # 5      +      5       -           4
-                #    precedence <  peek_precedence
-                right = self.parse_expression(precedence)
-                if right is None:
-                    self._errors.append('infix expression should have right operand. got none')
-                    return None
-                return InfixExpression(
-                    token=infix_token,
-                    left=left,
-                    operator=infix_token.literal,
-                    right=right,
-                )
-
-            case TokenType.LPAREN:
-                fn_token = self.current_token # function name
-                args = self.parse_call_arguments()
-                return CallExpression(
-                    token=fn_token,
-                    function=left,
-                    arguments=args,
-                )
-
-            case _:
-                return None
+    
 
     def parse_call_arguments(self) -> list[Expression]:
         args: list[Expression] = []
