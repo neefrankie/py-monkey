@@ -194,6 +194,11 @@ class Parser:
                     token=current_token,
                     value=val,
                 )
+            case TokenType.TRUE | TokenType.FALSE:
+                return Boolean(
+                    token=current_token,
+                    value=self.current_token_is(TokenType.TRUE),
+                )
             case TokenType.BANG | TokenType.MINUS:
                 self.advance() # after prefix ! or -
                 right = self.parse_expression(Precedence.PREFIX)
@@ -205,11 +210,6 @@ class Parser:
                     token=current_token, # !, -
                     operator=current_token.literal,
                     right=right,
-                )
-            case TokenType.TRUE | TokenType.FALSE:
-                return Boolean(
-                    token=current_token,
-                    value=self.current_token_is(TokenType.TRUE),
                 )
             case TokenType.LPAREN:
                 exp = self.parse_grouped_expression()
@@ -280,13 +280,35 @@ class Parser:
         # if reaching ), expect_peek() will consume it, so current token stops at )
         return expr
 
+    def parse_block_statement(self) -> BlockStatement | None:
+        lbrace_token = self.current_token # {
+        statements: list[Statement] = []
+
+        self.advance() # skip {
+
+        while (
+            not self.current_token_is(TokenType.RBRACE) 
+            and not self.current_token_is(TokenType.EOF)
+        ):
+            stmt = self.parse_statement()
+            if stmt is not None:
+                statements.append(stmt)
+            self.advance()
+
+        # current token stops at } or EOF.
+
+        return BlockStatement(
+            token=lbrace_token,
+            statements=statements,
+        )
+
     def parse_if_expression(self) -> Expression | None:
         if_token = self.current_token
-        if not self.peek_token_is(TokenType.LPAREN): # (
+        if not self.expect_peek(TokenType.LPAREN): # (
             return None
 
-        self.advance() # to (
-        condition = self.parse_expression(Precedence.LOWEST) # parse prefix for (
+        self.advance() # after (
+        condition = self.parse_expression(Precedence.LOWEST)
         if condition is None:
             return None
 
@@ -317,24 +339,7 @@ class Parser:
             alternative=alternative,
         )
 
-    def parse_block_statement(self) -> BlockStatement | None:
-        lbrace_token = self.current_token
-        statements: list[Statement] = []
-
-        self.advance()
-
-        while not self.current_token_is(TokenType.RBRACE) and not self.current_token_is(TokenType.EOF):
-            stmt = self.parse_statement()
-            if stmt is not None:
-                statements.append(stmt)
-            self.advance()
-
-        # current token stops at } or EOF.
-
-        return BlockStatement(
-            token=lbrace_token,
-            statements=statements,
-        )
+    
 
     def parse_function_literal(self) -> Expression | None:
         fn_token = self.current_token # fn
@@ -379,7 +384,7 @@ class Parser:
             )
             identifiers.append(ident)
 
-        if not self.peek_token_is(TokenType.RPAREN):
+        if not self.expect_peek(TokenType.RPAREN):
             return []
 
         return identifiers
