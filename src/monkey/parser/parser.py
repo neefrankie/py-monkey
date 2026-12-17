@@ -189,6 +189,10 @@ class Parser:
             case TokenType.BANG | TokenType.MINUS:
                 self.advance() # after prefix ! or -
                 right = self.parse_expression(Precedence.PREFIX)
+                if right is None:
+                    self._errors.append(f'prefix operator {current_token} should have right operand. got none')
+                    return None
+                
                 return PrefixExpression(
                     token=current_token, # !, -
                     operator=current_token.literal,
@@ -242,6 +246,9 @@ class Parser:
             return None
 
         consequence = self.parse_block_statement()
+        if consequence is None:
+            self._errors.append('if block should have a consequence. got none')
+            return None
 
         alternative: BlockStatement | None = None
         if self.peek_token_is(TokenType.ELSE):
@@ -346,6 +353,9 @@ class Parser:
                 # 5      +      5       -           4
                 #    precedence <  peek_precedence
                 right = self.parse_expression(precedence)
+                if right is None:
+                    self._errors.append('infix expression should have right operand. got none')
+                    return None
                 return InfixExpression(
                     token=infix_token,
                     left=left,
