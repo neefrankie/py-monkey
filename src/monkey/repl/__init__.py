@@ -1,5 +1,6 @@
 from monkey.lexer import Lexer
 from monkey.parser import Parser
+from monkey.evaluator import eval
 
 PROMPT = ">> "
 
@@ -25,5 +26,7 @@ def start():
                 print(f"ERROR: {msg}")
             continue
 
-        print(f"{program}")
+        evaluated = eval(program)
+        if evaluated is not None:
+            print(evaluated.inspect())
 
