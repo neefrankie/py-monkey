@@ -66,6 +66,13 @@ def new_token(s: str) -> Token:
             literal=s,
         )
 
+def new_let(name: str, value: Expression) -> LetStatement:
+    return LetStatement(
+        token=new_token("let"),
+        name=new_ident(name),
+        value=value
+    )
+
 def new_infix(op: str, left: Expression, right: Expression) -> InfixExpression:
     return InfixExpression(
         token=new_token(op),
@@ -125,7 +132,7 @@ def new_block(statements: list[Statement]) -> BlockStatement:
 
 def new_fn(
     parameters: list[Identifier],
-    body: BlockStatement | None = None
+    body: BlockStatement
 ) -> FunctionLiteral:
     return FunctionLiteral(
         token=new_token("fn"),
@@ -146,7 +153,7 @@ def new_return(value: Expression | None) -> ReturnStatement:
         return_value=value,
     )
 
-class TestParser(unittest.TestCase):
+class TestUnit(unittest.TestCase):
     def test_advance(self):
         source = """
 let x = 5;
@@ -179,6 +186,135 @@ let foobar = 838383;
             self.assertEqual(p.current_token, exp)
             p.advance()
 
+    def test_primitive_prefix(self):
+        cases = [
+            (
+                "x",
+                new_ident("x")
+            ),
+            (
+                "5",
+                new_int(5),
+            ),
+            
+            (
+                "true",
+                new_bool(True)
+            ),
+            (
+                "false",
+                new_bool(False)
+            ),
+            (
+                "!true",
+                new_prefix(
+                    op="!",
+                    right=new_bool(True)
+                ),
+            ),
+            (
+                "-5",
+                new_prefix(
+                    op="-", 
+                    right=new_int(5)
+                )
+            ),
+        ]
+
+        for source, expected in cases:
+            with self.subTest(source):
+                lexer = Lexer(source)
+                p = Parser(lexer)
+
+                actual = p.parse_prefix_expression()
+
+                self.assertEqual(actual, expected)
+
+    def test_grouped(self):
+        cases = [
+            (
+                "(5)",
+                new_int(5),
+            ),
+            (
+                "(5 + 5)",
+                new_infix(
+                    op="+",
+                    left=new_int(5),
+                    right=new_int(5),
+                ),
+            )
+        ]
+
+        for source, expected in cases:
+            with self.subTest(source):
+                lexer = Lexer(source)
+                p = Parser(lexer)
+
+                actual = p.parse_grouped_expression()
+
+                self.assertEqual(actual, expected)
+
+    def test_block(self):
+        cases = [
+            (
+                "{ 5 }",
+                new_block([
+                    ExpressionStatement(
+                        token=new_token("5"),
+                        expression=new_int(5)
+                    )
+                ]),
+            ),
+            (
+                "{ let x = 5; return x; }",
+                new_block([
+                    new_let(
+                        name="x",
+                        value=new_int(5)
+                    ),
+                    new_return(
+                        value=new_ident("x")
+                    )
+                ]),
+            )
+        ]
+
+        for source, expected in cases:
+            with self.subTest(source):
+                lexer = Lexer(source)
+                p = Parser(lexer)
+                actual = p.parse_block_statement()
+                self.assertEqual(actual, expected)
+
+    def test_if_else(self):
+        source = """
+if (x < y) {
+    let x = 5;
+} else {
+    return y;
+}
+"""     
+        expected = new_if(
+            condition=new_infix(
+                left=new_ident("x"),
+                op="<",
+                right=new_ident("y"),
+            ),
+            consequence=new_block([
+                new_let("x", new_int(5)),
+            ]),
+            alternative=new_block([
+                new_return(new_ident("y")),
+            ]),
+        )
+        lexer = Lexer(source)
+        p = Parser(lexer)
+        actual = p.parse_if_expression()
+        self.assertEqual(actual, expected)
+                
+
+class TestParser(unittest.TestCase):
     def check_parse_errors(self, p: Parser):
         errors = p.errors()
         if len(errors) == 0:
@@ -1176,13 +1312,13 @@ fn(x, y) {
     def test_fn_params(self):
         cases = [
             (
-                "fn {};",
+                "fn() {};",
                 Program([
                     ExpressionStatement(
                         token=new_token("fn"),
                         expression=new_fn(
                             parameters=[],
-                            body=None
+                            body=new_block([])
                         )
                     )
                 ])
@@ -1196,7 +1332,7 @@ fn(x, y) {
                             parameters=[
                                 new_ident("x")
                             ],
-                            body=None,
+                            body=new_block([]),
                         )
                     )
                 ])
@@ -1211,8 +1347,10 @@ fn(x, y) {
                                 new_ident("x"),
                                 new_ident("y"),
                                 new_ident("z")
-                            ]
-                        )
+                            ],
+                            body=new_block([])
+                        ),
+                        
                     )
                 ])
             )
