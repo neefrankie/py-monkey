@@ -101,7 +101,7 @@ def new_bool(value: bool) -> Boolean:
         )
 
     return Boolean(
-        token=Token(TokenType.TRUE, "false"),
+        token=Token(TokenType.FALSE, "false"),
         value=False
     )
 
@@ -135,7 +135,7 @@ def new_fn(
 
 def new_call(name: str, args: Sequence[Expression]) -> CallExpression:
     return CallExpression(
-        token=new_token(name),
+        token=new_token('('),
         function=new_ident(name),
         arguments=args,
     )
@@ -483,7 +483,7 @@ return 993;
                         ExpressionStatement(
                             token=new_token("true"),
                             expression=new_infix(
-                                op="==",
+                                op="!=",
                                 left=new_bool(True),
                                 right=new_bool(False),
                             )
@@ -935,7 +935,7 @@ return 993;
                                 right=new_infix(
                                     op="==",
                                     left=new_bool(True),
-                                    right=new_bool(False)
+                                    right=new_bool(True)
                                 )
                             )
                         )
@@ -1006,9 +1006,43 @@ return 993;
                         ),
                     ),
                 ]),
-                "((a + add((b * c))) + d)"
+                "add(a, b, 1, (2 * 3), (4 + 5), add(6, (7 * 8)))"
+            ),
+            (
+                "add(a + b + c * d / f + g)",
+                Program([
+                    ExpressionStatement(
+                        token=new_token("add"),
+                        expression=new_call(
+                            "add",
+                            args=[
+                                new_infix(
+                                    op="+",
+                                    left=new_infix(
+                                        op="+",
+                                        left=new_infix(
+                                            op="+",
+                                            left=new_ident("a"),
+                                            right=new_ident("b")
+                                        ),
+                                        right=new_infix(
+                                            op="/",
+                                            left=new_infix(
+                                                op="*",
+                                                left=new_ident("c"),
+                                                right=new_ident("d")
+                                            ),
+                                            right=new_ident("f")
+                                        )
+                                    ),
+                                    right=new_ident("g")
+                                )
+                            ],
+                        ),
+                    ),
+                ]),
+                "add((((a + b) + ((c * d) / f)) + g))"
             )
-
         ]
 
         for source, expected, out in cases:
