@@ -140,6 +140,12 @@ def new_call(name: str, args: Sequence[Expression]) -> CallExpression:
         arguments=args,
     )
 
+def new_return(value: Expression | None) -> ReturnStatement:
+    return ReturnStatement(
+        token=new_token("return"),
+        return_value=value,
+    )
+
 class TestParser(unittest.TestCase):
     def test_advance(self):
         source = """
@@ -252,18 +258,9 @@ return 993;
 
         expected = Program(
             statements=[
-                ReturnStatement(
-                    token=new_token("return"),
-                    return_value=new_int(5),
-                ),
-                ReturnStatement(
-                    token=new_token("return"),
-                    return_value=new_int(10),
-                ),
-                ReturnStatement(
-                    token=new_token("return"),
-                    return_value=new_int(993),
-                ),
+                new_return(new_int(5)),
+                new_return(new_int(10)),
+                new_return(new_int(993)),
             ]
         )
 
@@ -1046,6 +1043,54 @@ if (x < y) {
                                 token=new_token("x"),
                                 expression=new_ident("x")
                             ),
+                        ])
+                    ),
+                )
+            ]
+        )
+
+        lexer = Lexer(source)
+        p = Parser(lexer)
+        program = p.parse_program()
+        self.check_parse_errors(p)
+        
+        self.assertEqual(program, expected)
+
+    def test_nested_if(self):
+        source = """
+if (x < y) {
+    if (10 > 1) {
+        return 10;
+    }
+
+    return 1;
+}
+"""
+        expected = Program(
+            statements=[
+                ExpressionStatement(
+                    token=new_token("if"),
+                    expression=new_if(
+                        condition=new_infix(
+                            op="<",
+                            left=new_ident("x"),
+                            right=new_ident("y"),
+                        ),
+                        consequence=new_block([
+                            ExpressionStatement(
+                                token=new_token("if"),
+                                expression=new_if(
+                                    condition=new_infix(
+                                        op=">",
+                                        left=new_int(10),
+                                        right=new_int(1)
+                                    ),
+                                    consequence=new_block([
+                                        new_return(new_int(10))
+                                    ])
+                                )
+                            ),
+                            new_return(new_int(1))
                         ])
                     ),
                 )
