@@ -121,7 +121,7 @@ def eval_prefix_expression(operator: str, right: Object) -> Object:
         case "!":
             match right:
                 case Boolean(value=value):
-                    return TRUE if value else FALSE
+                    return FALSE if value else TRUE
                 case Null():
                     return TRUE
                 case _:
