@@ -74,7 +74,7 @@ class Boolean(Expression):
         return self.token.literal
 
     def __str__(self) -> str:
-        return str(self.value)
+        return str(self.value).lower()
 
 
 @dataclass(slots=True)
