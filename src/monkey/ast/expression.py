@@ -35,7 +35,7 @@ class PrefixExpression(Expression):
     # 5 + -10;
     token: Token
     operator: str
-    right: Expression | None = None
+    right: Expression
 
     def token_literal(self) -> str:
         return self.token.literal
@@ -53,7 +53,7 @@ class InfixExpression(Expression):
     token: Token
     left: Expression
     operator: str
-    right: Expression | None = None
+    right: Expression
 
     def token_literal(self) -> str:
         return self.token.literal
@@ -88,7 +88,7 @@ class IfExpression(Expression):
     """
     token: Token # if
     condition: Expression # x > y
-    consequence: BlockStatement | None = None # return x
+    consequence: BlockStatement # return x
     alternative: BlockStatement | None = None
 
     def token_literal(self) -> str:
