@@ -141,6 +141,12 @@ class Lexer:
             case '}':
                 self.advance()
                 return Token(TokenType.RBRACE, ch)
+            case '[':
+                self.advance()
+                return Token(TokenType.LBRACKET, ch)
+            case ']':
+                self.advance()
+                return Token(TokenType.RBRACKET, ch)
             case '"':
                 self.advance()
                 n = self.read_string(self.pos)
