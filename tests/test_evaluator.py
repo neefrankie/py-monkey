@@ -1,0 +1,231 @@
+from pathlib import Path
+import sys
+
+root_dir = Path(__file__).resolve().parent.parent
+if str(root_dir) not in sys.path:
+    sys.path.insert(0, str(root_dir))
+    
+
+import unittest
+from monkey.evaluator import eval
+from monkey.lexer import Lexer
+from monkey.parser import Parser
+from monkey.object import (
+    Object,
+    Integer,
+    Boolean,
+    Null,
+    Environment,
+    Function,
+)
+from monkey.ast import (
+    Identifier,
+    BlockStatement,
+    InfixExpression,
+    ExpressionStatement,
+)
+# with relative import you have to run it this way:
+# python -m unittest tests/test_evaluator.py
+from tests.helper import (
+    new_token,
+    new_block,
+    new_infix,
+    new_ident,
+    new_int,
+)
+
+def eval_src(source: str) -> Object:
+    lexer = Lexer(source)
+    p = Parser(lexer)
+    program = p.parse_program()
+    env = Environment()
+    return eval(program, env)
+
+
+class TestEvaluator(unittest.TestCase):
+    def test_integer(self):
+        cases = [
+            ("5", Integer(5)),
+            ("10", Integer(10)),
+            ("-5", Integer(-5)),
+            ("-10", Integer(-10)),
+            ("5 + 5 + 5 + 5 - 10", Integer(10)),
+            ("2 * 2 * 2 * 2 * 2", Integer(32)),
+            ("-50 + 100 - 50", Integer(0)),
+            ("5 * 2 + 10", Integer(20)),
+            ("5 + 2 * 10", Integer(25)),
+            ("20 + 2 * -10", Integer(0)),
+            ("50 / 2 * 2 + 10", Integer(60)),
+            ("2 * (5 + 10)", Integer(30)),
+            ("3 * 3 * 3 + 10", Integer(37)),
+            ("3 * (3 * 3) + 10", Integer(37)),
+            ("(5 + 10 * 2 + 15 / 3) * 2 + -10", Integer(50))
+        ]
+
+        for src, expected in cases:
+            with self.subTest(src):
+                actual = eval_src(src)
+                self.assertEqual(actual, expected)
+
+    def test_boolean(self):
+        cases = [
+            ("true", Boolean(True)),
+            ("false", Boolean(False)),
+            ("1 < 2", Boolean(True)),
+            ("1 > 2", Boolean(False)),
+            ("1 < 1", Boolean(False)),
+            ("1 > 1", Boolean(False)),
+            ("1 == 1", Boolean(True)),
+            ("1 != 1", Boolean(False)),
+            ("1 == 2", Boolean(False)),
+            ("1 != 2", Boolean(True)),
+            ("true == true", Boolean(True)),
+            ("false == false", Boolean(True)),
+            ("true == false", Boolean(False)),
+            ("true != false", Boolean(True)),
+            ("false != true", Boolean(True)),
+            ("(1 < 2) == true", Boolean(True)),
+            ("(1 < 2) == false", Boolean(False)),
+            ("(1 > 2) == true", Boolean(False)),
+            ("(1 > 2) == false", Boolean(True)),
+        ]
+
+        for src, expected in cases:
+            with self.subTest(src):
+                actual = eval_src(src)
+                self.assertEqual(actual, expected)
+
+    def test_bang_operator(self):
+        cases = [
+            ("!true", Boolean(False)),
+            ("!false", Boolean(True)),
+            ("!5", Boolean(False)),
+            ("!!true", Boolean(True)),
+            ("!!false", Boolean(False)),
+            ("!!5", Boolean(True))
+        ]
+
+        for src, expected in cases:
+            with self.subTest(src):
+                actual = eval_src(src)
+                self.assertEqual(actual, expected)
+
+    def test_if_else(self):
+        cases = [
+            ("if (true) { 10 }", Integer(10)),
+            ("if (false) { 10 }", Null()),
+            ("if (1) { 10 }", Integer(10)),
+            ("if (1 < 2) { 10 }", Integer(10)),
+            ("if (1 > 2) { 10 }", Null()),
+            ("if (1 > 2) { 10 } else { 20 }", Integer(20)),
+            ("if (1 < 2) { 10 } else { 20 }", Integer(10)),
+        ]
+
+        for src, expected in cases:
+            with self.subTest(src):
+                actual = eval_src(src)
+                self.assertEqual(actual, expected)
+
+    def test_return(self):
+        cases = [
+            ("return 10;", Integer(10)),
+            ("return 10; 9;", Integer(10)),
+            ("return 2 * 5; 9;", Integer(10)),
+            ("9; return 2 * 5; 9;", Integer(10))
+        ]
+
+        for src, expected in cases:
+            with self.subTest(src):
+                actual = eval_src(src)
+                self.assertEqual(actual, expected)
+
+    def test_let(self):
+        cases = [
+            ("let a = 5; a;", Integer(5)),
+            ("let a = 5 * 5; a;", Integer(25)),
+            ("let a = 5; let b = a; b;", Integer(5)),
+            ("let a = 5; let b = a; let c = a + b + 5; c;", Integer(15))
+        ]
+
+        for src, expected in cases:
+            with self.subTest(src):
+                actual = eval_src(src)
+                self.assertEqual(actual, expected)
+
+    def test_function(self):
+        source = """
+fn(x) { x + 2; };
+"""
+        evaluated = eval_src(source)
+
+        expected = Function(
+            parameters=[
+                new_ident("x")
+            ],
+            body=new_block([
+                ExpressionStatement(
+                    token=new_token("x"),
+                    expression=new_infix(
+                        op="+",
+                        left=new_ident("x"),
+                        right=new_int(2),
+                    )
+                )
+            ]),
+            env=Environment(),
+        )
+
+        self.assertEqual(evaluated, expected)
+
+    def test_function_application(self):
+        cases = [
+            (
+                "let identity = fn(x) { x; }; identity(5);",
+                Integer(5),
+            ),
+            (
+                "let identity = fn(x) { return x; }; identity(5);",
+                Integer(5),
+            ),
+            (
+                "let double = fn(x) { x * 2; }; double(5);",
+                Integer(10),
+            ),
+            (
+                "let add = fn(x, y) { x + y; }; add(5, 5);",
+                Integer(10),
+            ),
+            (
+                "let add = fn(x, y) { x + y; }; add(5 + 5, add(5, 5));",
+                Integer(20),
+            ),
+            (
+                "fn(x) { x; }(5)",
+                Integer(5),
+            ),
+        ]
+
+        for src, expected in cases:
+            with self.subTest(src):
+                actual = eval_src(src)
+                self.assertEqual(actual, expected)
+
+    def test_closures(self):
+        source = """
+let newAdder = fn(x) {
+    fn(y) { x + y };
+};
+
+let addTwo = newAdder(2);
+addTwo(2);
+"""     
+        expected = Integer(4)
+        actual = eval_src(source)
+        self.assertEqual(actual, expected)
+
+        
+
+
+
+if __name__ == "__main__":
+    unittest.main()
