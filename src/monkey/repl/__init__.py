@@ -1,10 +1,12 @@
 from monkey.lexer import Lexer
 from monkey.parser import Parser
 from monkey.evaluator import eval
+from monkey.object import Environment
 
 PROMPT = ">> "
 
 def start():
+    env = Environment()
     while True:
         line = input(PROMPT)
 
@@ -26,7 +28,7 @@ def start():
                 print(f"ERROR: {msg}")
             continue
 
-        evaluated = eval(program)
+        evaluated = eval(program, env)
         if evaluated is not None:
             print(evaluated.inspect())
 
