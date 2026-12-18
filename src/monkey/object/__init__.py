@@ -6,4 +6,6 @@ from .object import (
     Null,
     ReturnValue,
     Error,
+    Environment,
+    Function,
 )

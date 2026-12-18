@@ -1,6 +1,12 @@
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import StrEnum
+from typing import Optional, Sequence
+
+from monkey.ast import (
+    Identifier,
+    BlockStatement,
+)
 
 class ObjectType(StrEnum):
     INTEGER = "INTEGER"
@@ -8,6 +14,7 @@ class ObjectType(StrEnum):
     NULL = "NULL"
     RETURN_VALUE = "RETURN_VALUE"
     ERROR = "ERROR"
+    FUNCTION = "FUNCTION"
 
 
 
@@ -68,3 +75,45 @@ class Error(Object):
 
     def inspect(self) -> str:
         return f"ERROR: {self.message}"
+
+@dataclass(slots=True)
+class Environment:
+    store: dict[str, Object] = field(default_factory=dict)
+    outer: Optional['Environment'] = None
+
+    def get(self, name: str) -> Object | None:
+        if name in self.store:
+            return self.store[name]
+
+        if self.outer:
+            return self.outer.get(name)
+
+        return None
+
+    def set(self, name: str, value: Object) -> Object:
+        self.store[name] = value
+        return value
+
+
+@dataclass(slots=True, frozen=True)
+class Function(Object):
+    parameters: Sequence[Identifier]
+    body: BlockStatement | None
+    env: Environment
+
+    def type(self) -> ObjectType:
+        return ObjectType.FUNCTION
+
+    def inspect(self) -> str:
+        out: list[str] = []
+
+        out.append('fn')
+        out.append('(')
+        out.append(', '.join(str(p) for p in self.parameters))
+        out.append(') ')
+        out.append("{\n")
+        if self.body is not None:
+            out.append(str(self.body))
+        out.append("\n}")
+
+        return ''.join(out)
