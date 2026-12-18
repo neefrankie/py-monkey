@@ -29,6 +29,17 @@ class IntegerLiteral(Expression):
         return str(self.value)
 
 @dataclass(slots=True)
+class StringNode(Expression):
+    token: Token
+    value: str
+
+    def token_literal(self) -> str:
+        return self.token.literal
+
+    def __str__(self) -> str:
+        return self.value
+
+@dataclass(slots=True)
 class PrefixExpression(Expression):
     # -5;
     # !foobar;
@@ -62,7 +73,7 @@ class InfixExpression(Expression):
         return f"({self.left} {self.operator} {self.right})"
 
 @dataclass(slots=True)
-class Boolean(Expression):
+class BooleanNode(Expression):
     # true;
     # false;
     # let foobar = true;

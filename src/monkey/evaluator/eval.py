@@ -10,7 +10,8 @@ from monkey.ast import (
     ExpressionStatement,
     BlockStatement,
     IntegerLiteral,
-    Boolean as AstBoolean,
+    StringNode,
+    BooleanNode,
     PrefixExpression,
     InfixExpression,
     IfExpression,
@@ -23,6 +24,7 @@ from monkey.object import (
     ObjectType,
     Boolean,
     Integer,
+    String,
     Null,
     ReturnValue,
     Error,
@@ -62,7 +64,10 @@ def eval(node: Node | None, env: Environment) -> Object:
         case IntegerLiteral(value=value):
             return Integer(value)
 
-        case AstBoolean(value=value):
+        case StringNode(value=value):
+            return String(value)
+
+        case BooleanNode(value=value):
             if value:
                 return TRUE
             else:
@@ -241,6 +246,12 @@ def eval_infix_expression(operator: str, left: Object, right: Object, env: Envir
                     return TRUE if left_value != right_value else FALSE
                 case _:
                     return Error(f"unknown operator: {left.type()} {operator} {right.type()}")
+        
+        case (String(value=left_value), String(value=right_value)):
+            if operator != "+":
+                return Error(f"unknown operator: {left.type()} {operator} {right.type()}")
+
+            return String(left_value + right_value)
 
         case _:
             if left.type() != right.type():

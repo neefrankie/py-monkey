@@ -15,6 +15,7 @@ class ObjectType(StrEnum):
     RETURN_VALUE = "RETURN_VALUE"
     ERROR = "ERROR"
     FUNCTION = "FUNCTION"
+    STRING = "STRING"
 
 
 
@@ -37,6 +38,16 @@ class Integer(Object):
 
     def inspect(self) -> str:
         return str(self.value)
+
+@dataclass(slots=True, frozen=True)
+class String(Object):
+    value: str
+
+    def type(self) -> ObjectType:
+        return ObjectType.STRING
+
+    def inspect(self) -> str:
+        return self.value
 
 @dataclass(slots=True, frozen=True)
 class Boolean(Object):
