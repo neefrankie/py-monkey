@@ -97,7 +97,8 @@ class IfExpression(Expression):
     def __str__(self) -> str:
         out: list[str] = []
         out.append("if")
-        out.append(str(self.condition))
+        out.append(" ")
+        out.append(f"({str(self.condition)})")
         out.append(" ")
         out.append(str(self.consequence))
         if self.alternative is not None:
@@ -108,6 +109,25 @@ class IfExpression(Expression):
 
 @dataclass(slots=True)
 class FunctionLiteral(Expression):
+    """
+    fn <arg list> <block statement>
+    (<arg1>, <arg2>, <arg3>, ...)
+    
+    fn(x, y) {
+        return x + y;
+    }
+    fn() {
+        return foobar + barfoo;
+    }
+    let myFunction = fn(x, y) {
+        x + y;
+    };
+    fn() {
+        return fn(x, y) {
+            return x > y;
+        }
+    }
+    """
     token: Token # fn
     parameters: Sequence[Identifier] = field(default_factory=list)
     body: BlockStatement | None = None
@@ -128,8 +148,12 @@ class FunctionLiteral(Expression):
 
 @dataclass(slots=True)
 class CallExpression(Expression):
-    token: Token
-    function: Expression
+    """
+    add(2, 3)
+    <expression>(<expression, <expression>>)
+    """
+    token: Token # (
+    function: Expression # identifier or functiona literal
     arguments: Sequence[Expression]
 
     def token_literal(self) -> str:
