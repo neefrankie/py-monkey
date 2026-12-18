@@ -5,6 +5,8 @@ from monkey.ast import (
     Statement,
     Expression,
     Program,
+    ReturnStatement,
+    LetStatement,
     ExpressionStatement,
     BlockStatement,
     IntegerLiteral,
@@ -12,7 +14,9 @@ from monkey.ast import (
     PrefixExpression,
     InfixExpression,
     IfExpression,
-    ReturnStatement,
+    Identifier,
+    FunctionLiteral,
+    CallExpression,
 )
 from monkey.object import (
     Object,
@@ -22,28 +26,38 @@ from monkey.object import (
     Null,
     ReturnValue,
     Error,
+    Environment,
+    Function,
 )
 
 TRUE = Boolean(True)
 FALSE = Boolean(False)
 NULL = Null()
 
-def eval(node: Node | None) -> Object:
+def eval(node: Node | None, env: Environment) -> Object:
     match node:
         case Program(statements=statements):
-            return eval_program(statements)
+            return eval_program(statements, env)
+
+        case LetStatement(name=name, value=value):
+            val = eval(value, env)
+            if is_error(val):
+                return val
+
+            env.set(name.value, val)
+            return NULL
 
         case ReturnStatement(return_value=return_value):
-            val = eval(return_value)
+            val = eval(return_value, env)
             if is_error(val):
                 return val
             return ReturnValue(value=val)
 
         case ExpressionStatement(expression=expression):
-            return eval(expression)
+            return eval(expression, env)
 
         case BlockStatement():
-            return eval_block_statement(node)
+            return eval_block_statement(node, env)
 
         case IntegerLiteral(value=value):
             return Integer(value)
@@ -54,40 +68,108 @@ def eval(node: Node | None) -> Object:
             else:
                 return FALSE
 
+        case Identifier():
+            return eval_identifier(node, env)
+
         case PrefixExpression(operator=operator, right=right):
-            right_val = eval(right)
+            right_val = eval(right, env)
             if is_error(right_val):
                 return right_val
-            return eval_prefix_expression(operator, right_val)
+            return eval_prefix_expression(operator, right_val, env)
 
         case InfixExpression(operator=operator, left=left, right=right):
-            left_val = eval(left)
+            left_val = eval(left, env)
             if is_error(left_val):
                 return left_val
-            right_val = eval(right)
+            right_val = eval(right, env)
             if is_error(right_val):
                 return right_val
-            return eval_infix_expression(operator, left_val, right_val)
+            return eval_infix_expression(operator, left_val, right_val, env)
 
         case IfExpression(condition=condition, consequence=consequence, alternative=alternative):
-            condition_val = eval(condition)
+            condition_val = eval(condition, env)
             if is_error(condition_val):
                 return condition_val
             
             if is_truthy(condition_val):
-                return eval(consequence)
+                return eval(consequence, env)
             elif alternative:
-                return eval(alternative)
+                return eval(alternative, env)
             else:
-                return Error("no alternative for if expression")
+                return NULL
 
+        case FunctionLiteral():
+            params = node.parameters
+            body = node.body
+            return Function(
+                parameters=params,
+                body=body,
+                env=env
+            )
+
+        case CallExpression(
+            function=function,
+            arguments=arguments
+        ):
+            fn = eval(function, env)
+            if is_error(fn):
+                return fn
+            args = eval_expressions(arguments, env)
+            if len(args) == 1 and is_error(args[0]):
+                return args[0]
+
+            return apply_function(fn, args)
+        
         case _:
             return Error(f"unknown node type: {node}")
 
-def eval_program(stmts: Sequence[Statement]) -> Object:
+def apply_function(fn: Object, args: Sequence[Object]):
+    if not isinstance(fn, Function):
+        return Error(f"not a function: {fn.type()}")
+
+    extended_env = extend_function_env(fn, args)
+    evaluated = eval(fn.body, extended_env)
+    return unwrap_return_value(evaluated)
+
+def extend_function_env(fn: Function, args: Sequence[Object]) -> Environment:
+    """
+    Extend a function's environment at creation time.
+    """
+    env = Environment(outer=fn.env)
+
+    for i, param in enumerate(fn.parameters):
+        env.set(param.value, args[i])
+
+    return env
+
+def unwrap_return_value(obj: Object) -> Object:
+    if isinstance(obj, ReturnValue):
+        return obj.value
+
+    return obj
+
+def eval_expressions(exps: Sequence[Expression], env: Environment) -> list[Object]:
+    result: list[Object] = []
+
+    for e in exps:
+        evaluated = eval(e, env)
+        if is_error(evaluated):
+            return [evaluated]
+        result.append(evaluated)
+
+    return result
+
+def eval_identifier(node: Identifier, env: Environment) -> Object:
+    val = env.get(node.value)
+    if val is None:
+        return Error(f"identifier not found: {node.value}")
+
+    return val
+
+def eval_program(stmts: Sequence[Statement], env: Environment) -> Object:
     result: Object | None = None
     for stmt in stmts:
-        result = eval(stmt)
+        result = eval(stmt, env)
 
         match result:
             case ReturnValue():
@@ -100,11 +182,11 @@ def eval_program(stmts: Sequence[Statement]) -> Object:
     
     return result
 
-def eval_block_statement(block: BlockStatement) -> Object:
+def eval_block_statement(block: BlockStatement, env: Environment) -> Object:
     result: Object | None = None
 
     for stmt in block.statements:
-        result = eval(stmt)
+        result = eval(stmt, env)
 
         if result is not None and result.type() == ObjectType.RETURN_VALUE:
             rt = result.type()
@@ -116,7 +198,7 @@ def eval_block_statement(block: BlockStatement) -> Object:
     
     return result
 
-def eval_prefix_expression(operator: str, right: Object) -> Object:
+def eval_prefix_expression(operator: str, right: Object, env: Environment) -> Object:
     match operator:
         case "!":
             match right:
@@ -137,7 +219,7 @@ def eval_prefix_expression(operator: str, right: Object) -> Object:
 
 
 
-def eval_infix_expression(operator: str, left: Object, right: Object) -> Object:
+def eval_infix_expression(operator: str, left: Object, right: Object, env: Environment) -> Object:
     match (left, right):
         case (Integer(value=left_value), Integer(value=right_value)):
             match operator:
