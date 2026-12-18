@@ -9,4 +9,5 @@ from .object import (
     Error,
     Environment,
     Function,
+    BuiltInFn,
 )

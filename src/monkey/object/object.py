@@ -16,8 +16,7 @@ class ObjectType(StrEnum):
     ERROR = "ERROR"
     FUNCTION = "FUNCTION"
     STRING = "STRING"
-
-
+    BUILTIN = "BUILTIN"
 
 
 class Object(ABC):
@@ -128,3 +127,14 @@ class Function(Object):
         out.append("\n}")
 
         return ''.join(out)
+
+class BuiltInFn(Object, ABC):
+    @abstractmethod
+    def __call__(self, *args: Object) -> Object:
+        pass
+
+    def type(self) -> ObjectType:
+        return ObjectType.BUILTIN
+
+    def inspect(self) -> str:
+        return "builtin function"
