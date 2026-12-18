@@ -37,4 +37,7 @@ class BlockStatement(Statement):
         return self.token.literal
 
     def __str__(self) -> str:
-        return ''.join(str(s) for s in self.statements)
+        result = ';\n'.join(str(s) for s in self.statements)
+        if len(self.statements) > 0:
+            result += ';'
+        return result
