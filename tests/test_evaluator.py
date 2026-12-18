@@ -18,11 +18,9 @@ from monkey.object import (
     Environment,
     Function,
     String,
+    Error,
 )
 from monkey.ast import (
-    Identifier,
-    BlockStatement,
-    InfixExpression,
     ExpressionStatement,
 )
 # with relative import you have to run it this way:
@@ -242,6 +240,35 @@ addTwo(2);
         expected = Integer(4)
         actual = eval_src(source)
         self.assertEqual(actual, expected)
+
+    def test_builtin(self):
+        cases = [
+            (
+                'len("")',
+                Integer(0),
+            ),
+            (
+                'len("four")',
+                Integer(4),
+            ),
+            (
+                'len("hello world")',
+                Integer(11),
+            ),
+            (
+                'len(1)',
+                Error("argument to `len` not supported, got INTEGER")
+            ),
+            (
+                'len("one", "two")',
+                Error("wrong number of arguments. got=2, want=1")
+            )
+        ]
+
+        for src, expected in cases:
+            with self.subTest(src):
+                actual = eval_src(src)
+                self.assertEqual(actual, expected)
 
         
 

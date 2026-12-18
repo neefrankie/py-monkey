@@ -30,11 +30,16 @@ from monkey.object import (
     Error,
     Environment,
     Function,
+    BuiltInFn
 )
-
-TRUE = Boolean(True)
-FALSE = Boolean(False)
-NULL = Null()
+from .const import (
+    TRUE,
+    FALSE,
+    NULL
+)
+from .builtin import (
+    BUILTINS,
+)
 
 def eval(node: Node | None, env: Environment) -> Object:
     match node:
@@ -129,12 +134,17 @@ def eval(node: Node | None, env: Environment) -> Object:
             return Error(f"unknown node type: {node}")
 
 def apply_function(fn: Object, args: Sequence[Object]):
-    if not isinstance(fn, Function):
-        return Error(f"not a function: {fn.type()}")
+    match fn:
+        case Function():
+            extended_env = extend_function_env(fn, args)
+            evaluated = eval(fn.body, extended_env)
+            return unwrap_return_value(evaluated)
+        case BuiltInFn():
+            return fn(*args)
+        case _:
+            return Error(f"not a function: {fn.type()}")
 
-    extended_env = extend_function_env(fn, args)
-    evaluated = eval(fn.body, extended_env)
-    return unwrap_return_value(evaluated)
+    
 
 def extend_function_env(fn: Function, args: Sequence[Object]) -> Environment:
     """
@@ -166,10 +176,13 @@ def eval_expressions(exps: Sequence[Expression], env: Environment) -> list[Objec
 
 def eval_identifier(node: Identifier, env: Environment) -> Object:
     val = env.get(node.value)
-    if val is None:
-        return Error(f"identifier not found: {node.value}")
+    if val is not None:
+        return val
 
-    return val
+    if node.value in BUILTINS:
+        return BUILTINS[node.value]
+
+    return Error(f"identifier not found: {node.value}")
 
 def eval_program(stmts: Sequence[Statement], env: Environment) -> Object:
     result: Object | None = None
