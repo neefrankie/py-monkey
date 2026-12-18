@@ -174,8 +174,26 @@ if (5 < 10) {
         lexer = Lexer(source)
         for expected_token in expected_tokens:
             token = lexer.next_token()
-            print(token)
             self.assertEqual(token, expected_token)
+
+    def test_array(self):
+        source = "[1, 2];"
+
+        expected_tokens = [
+            Token(TokenType.LBRACKET, "["),
+            Token(TokenType.INT, "1"),
+            Token(TokenType.COMMA, ","),
+            Token(TokenType.INT, "2"),
+            Token(TokenType.RBRACKET, "]"),
+            Token(TokenType.SEMICOLON, ";"),
+            Token(TokenType.EOF, ""),
+        ]
+
+        lexer = Lexer(source)
+        for expected_token in expected_tokens:
+            token = lexer.next_token()
+            self.assertEqual(token, expected_token)
+
 
         
 
