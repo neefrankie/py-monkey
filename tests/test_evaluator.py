@@ -17,6 +17,7 @@ from monkey.object import (
     Null,
     Environment,
     Function,
+    String,
 )
 from monkey.ast import (
     Identifier,
@@ -66,6 +67,25 @@ class TestEvaluator(unittest.TestCase):
             with self.subTest(src):
                 actual = eval_src(src)
                 self.assertEqual(actual, expected)
+
+    def test_string(self):
+        source = '"Hello World!"'
+        actual = eval_src(source)
+
+        expected = String("Hello World!")
+
+        self.assertEqual(actual, expected)
+
+    def test_concat_str(self):
+        source = '''
+"Hello" + " " + "World!"
+'''
+        actual = eval_src(source)
+
+        expected = String("Hello World!")
+
+        self.assertEqual(actual, expected)
+
 
     def test_boolean(self):
         cases = [

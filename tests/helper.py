@@ -8,10 +8,11 @@ from monkey.ast import (
     LetStatement,
     Identifier,
     IntegerLiteral,
+    StringNode,
     ReturnStatement,
     PrefixExpression,
     InfixExpression,
-    Boolean,
+    BooleanNode,
     IfExpression,
     BlockStatement,
     FunctionLiteral,
@@ -46,21 +47,28 @@ def new_token(s: str) -> Token:
             literal=s
         )
 
+    if s.startswith('"') and s.endswith('"'):
+        return Token(
+            type=TokenType.STRING,
+            literal=s[1:-1]
+        )
+
     if all(is_letter(ch) for ch in s):
         return Token(
             type=lookup_ident(s),
             literal=s
         )
-    elif all(is_digit(ch) for ch in s):
+    
+    if all(is_digit(ch) for ch in s):
         return Token(
             type=TokenType.INT,
             literal=s,
         )
-    else:
-        return Token(
-            type=TokenType.ILLEGAL,
-            literal=s,
-        )
+    
+    return Token(
+        type=TokenType.ILLEGAL,
+        literal=s,
+    )
 
 def new_let(name: str, value: Expression) -> LetStatement:
     return LetStatement(
@@ -83,6 +91,12 @@ def new_int(value: int) -> IntegerLiteral:
         value=value,
     )
 
+def new_str(value: str) -> StringNode:
+    return StringNode(
+        token=Token(TokenType.STRING, value),
+        value=value,
+    )
+
 def new_prefix(op: str, right: Expression) -> PrefixExpression:
     return PrefixExpression(
         token=new_token(op),
@@ -96,14 +110,14 @@ def new_ident(value: str):
         value=value,
     )
 
-def new_bool(value: bool) -> Boolean:
+def new_bool(value: bool) -> BooleanNode:
     if value:
-        return Boolean(
+        return BooleanNode(
             token=Token(TokenType.TRUE, "true"),
             value=True
         )
 
-    return Boolean(
+    return BooleanNode(
         token=Token(TokenType.FALSE, "false"),
         value=False
     )
