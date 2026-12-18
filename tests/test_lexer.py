@@ -161,6 +161,22 @@ if (5 < 10) {
             token = lexer.next_token()
             self.assertEqual(token, expected_token)
 
+    def test_string(self):
+        source = """
+"foobar"
+"foo bar"
+"""
+        expected_tokens = [
+            Token(TokenType.STRING, "foobar"),
+            Token(TokenType.STRING, "foo bar"),
+        ]
+
+        lexer = Lexer(source)
+        for expected_token in expected_tokens:
+            token = lexer.next_token()
+            print(token)
+            self.assertEqual(token, expected_token)
+
         
 
 if __name__ == '__main__':
