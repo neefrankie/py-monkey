@@ -9,6 +9,7 @@ class TokenType(StrEnum):
     # Identifiers + literals
     IDENT = 'IDENT'
     INT = 'INT'
+    STRING = 'STRING'
 
     # Operators
     ASSIGN = '='

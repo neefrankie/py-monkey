@@ -70,6 +70,16 @@ class Lexer:
 
         return pos - start
 
+    def read_string(self, pos: int) -> int:
+        start = pos
+        while pos < self.length:
+            ch = self.input[pos]
+            if ch == '"':
+                break
+            pos += 1
+
+        return pos - start
+
     def next_token(self) -> Token:
 
         n = self.skip_space(self.pos)
@@ -131,6 +141,12 @@ class Lexer:
             case '}':
                 self.advance()
                 return Token(TokenType.RBRACE, ch)
+            case '"':
+                self.advance()
+                n = self.read_string(self.pos)
+                s = self.read_and_advance(n)
+                self.advance() # skip second "
+                return Token(TokenType.STRING, s)
             case None:
                 self.advance()
                 return Token(TokenType.EOF, '')
