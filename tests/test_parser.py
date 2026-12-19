@@ -1358,26 +1358,73 @@ add(1, 2 * 3, 4 + 5);
         self.assertEqual(program, expected)
 
     def test_hash_literal(self):
-        source = """
-{"one": 1, "two": 2, "three": 3}
-"""
-        expected = Program([
-            ExpressionStatement(
-                token=new_token("{"),
-                expression=new_hash([
-                    (new_str("one"), new_int(1)),
-                    (new_str("two"), new_int(2)),
-                    (new_str("three"), new_int(3)),
+        cases = [
+            (
+                '{"one": 1, "two": 2, "three": 3}',
+                Program([
+                    ExpressionStatement(
+                        token=new_token("{"),
+                        expression=new_hash([
+                            (new_str("one"), new_int(1)),
+                            (new_str("two"), new_int(2)),
+                            (new_str("three"), new_int(3)),
+                        ])
+                    )
+                ])
+            ),
+            (
+                '{}',
+                Program([
+                    ExpressionStatement(
+                        token=new_token("{"),
+                        expression=new_hash([])
+                    )
+                ])
+            ),
+            (
+                '{"one": 0 + 1, "two": 10 - 8, "three": 15 / 5}',
+                Program([
+                    ExpressionStatement(
+                        token=new_token("{"),
+                        expression=new_hash([
+                            (
+                                new_str("one"), 
+                                new_infix(
+                                    op="+",
+                                    left=new_int(0),
+                                    right=new_int(1)
+                                )
+                            ),
+                            (
+                                new_str("two"),
+                                new_infix(
+                                    op="-",
+                                    left=new_int(10),
+                                    right=new_int(8)
+                                )
+                            ),
+                            (
+                                new_str("three"),
+                                new_infix(
+                                    op="/",
+                                    left=new_int(15),
+                                    right=new_int(5),
+                                )
+                            ),
+                        ])
+                    )
                 ])
             )
-        ])
+        ]
 
-        lexer = Lexer(source)
-        p = Parser(lexer)
-        program = p.parse_program()
-        self.check_parse_errors(p)
-        
-        self.assertEqual(program, expected)
+        for source, expected in cases:
+            with self.subTest(source):
+                lexer = Lexer(source)
+                p = Parser(lexer)
+                program = p.parse_program()
+                self.check_parse_errors(p)
+                
+                self.assertEqual(program, expected)
 
 
         
