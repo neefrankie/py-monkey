@@ -89,10 +89,18 @@ class PushFunc(BuiltInFn):
             case _:
                 return Error("argument to `push` must be ARRAY, got %s" % args[0].type())
 
+@dataclass(slots=True, frozen=True)
+class PutsFunc(BuiltInFn):
+    def __call__(self, *args: Object) -> Object:
+        for arg in args:
+            print(arg.inspect())
+        return NULL
+
 BUILTINS: dict[str, BuiltInFn] = {
     "len": LenFunc(),
     "first": FirstFunc(),
     "last": LastFunc(),
     "rest": RestFunc(),
     "push": PushFunc(),
+    "puts": PutsFunc(),
 }
