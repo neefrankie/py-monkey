@@ -160,6 +160,8 @@ class FunctionLiteral(Expression):
 @dataclass(slots=True)
 class CallExpression(Expression):
     """
+    An infix expression representing a function call.
+
     add(2, 3)
     <expression>(<expression, <expression>>)
     """
@@ -183,6 +185,8 @@ class CallExpression(Expression):
 @dataclass(slots=True, frozen=True)
 class ArrayLiteral(Expression):
     """
+    Parses array.
+
     [1, 2, 3 + 3, fn(x) { x }, add(2, 2)]
     """
     token: Token # [
@@ -196,5 +200,34 @@ class ArrayLiteral(Expression):
         result.append("[")
         result.append(', '.join(str(e) for e in self.elements))
         result.append(']')
+
+        return ''.join(result)
+
+@dataclass(slots=True, frozen=True)
+class IndexExpression(Expression):
+    """
+    Parse array call.
+
+    <expression>[<expression>]
+
+    [1, 2, 3, 4][2];
+    let myArray = [1, 2, 3, 4];
+    myArray[2];
+    myArray[2 + 1];
+    returnsArray()[1];
+    """
+    token: Token # [
+    left: Expression # indentifier, array literal, function call
+    index: Expression # any expression, but should produce an int.
+
+    def token_literal(self) -> str:
+        return self.token.literal
+
+    def __str__(self) -> str:
+        result: list[str] = []
+        result.append('(')
+        result.append(str(self.left))
+        result.append(str(self.index))
+        result.append('])')
 
         return ''.join(result)
