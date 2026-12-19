@@ -20,6 +20,8 @@ from monkey.object import (
     String,
     Error,
     Array,
+    Hash,
+    HashPair,
 )
 from monkey.ast import (
     ExpressionStatement,
@@ -337,7 +339,84 @@ addTwo(2);
                 actual = eval_src(src)
                 self.assertEqual(actual, expected)
 
-        
+    def test_hash_literal(self):
+        source  = """
+let two = "two";
+{
+    "one": 10 - 9,
+    two: 1 + 1,
+    "thr" + "ee": 6 / 2,
+    4: 4,
+    true: 5,
+    false: 6
+}
+"""
+        actual = eval_src(source)
+        expected = Hash({
+            String("one").hash_key(): HashPair(
+                key=String("one"),
+                value=Integer(1)
+            ),
+            String("two").hash_key(): HashPair(
+                key=String("two"),
+                value=Integer(2),
+            ),
+            String("three").hash_key(): HashPair(
+                key=String("three"),
+                value=Integer(3),
+            ),
+            Integer(4).hash_key(): HashPair(
+                key=Integer(4),
+                value=Integer(4)
+            ),
+            Boolean(True).hash_key(): HashPair(
+                key=Boolean(True),
+                value=Integer(5)
+            ),
+            Boolean(False).hash_key(): HashPair(
+                key=Boolean(False),
+                value=Integer(6),
+            )
+        })
+
+        self.assertEqual(actual, expected)
+
+    def test_hash_index(self):
+        cases = [
+            (
+                '{"foo": 5}["foo"]',
+                Integer(5),
+            ),
+            (
+                '{"foo": 5}["bar"]',
+                Null(),
+            ),
+            (
+                'let key = "foo"; {"foo": 5}[key]',
+                Integer(5),
+            ),
+            (
+                '{}["foo"]',
+                Null(),
+            ),
+            (
+                '{5: 5}[5]',
+                Integer(5),
+            ),
+            (
+                '{true: 5}[true]',
+                Integer(5),
+            ),
+            (
+                '{false: 5}[false]',
+                Integer(5),
+            )
+        ]
+
+        for src, expected in cases:
+            with self.subTest(src):
+                actual = eval_src(src)
+                self.assertEqual(actual, expected)
 
 
 

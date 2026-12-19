@@ -11,4 +11,8 @@ from .object import (
     Function,
     BuiltInFn,
     Array,
+    Hashable,
+    HashKey,
+    HashPair,
+    Hash,
 )

@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from enum import StrEnum
-from typing import Optional, Sequence
+from typing import NamedTuple, Optional, Sequence
 
 from monkey.ast import (
     Identifier,
@@ -18,7 +18,17 @@ class ObjectType(StrEnum):
     STRING = "STRING"
     BUILTIN = "BUILTIN"
     ARRAY = "ARRAY"
+    HASH = "HASH"
 
+class HashKey(NamedTuple):
+    type: ObjectType
+    value: int
+
+
+class Hashable(ABC):
+    @abstractmethod
+    def hash_key(self) -> HashKey:
+        pass
 
 class Object(ABC):
     @abstractmethod
@@ -30,7 +40,7 @@ class Object(ABC):
         pass
 
 @dataclass(slots=True, frozen=True)
-class Integer(Object):
+class Integer(Object, Hashable):
     value: int
 
     def type(self) -> ObjectType:
@@ -39,8 +49,14 @@ class Integer(Object):
     def inspect(self) -> str:
         return str(self.value)
 
+    def hash_key(self) -> HashKey:
+        return HashKey(
+            type=self.type(),
+            value=self.value
+        )
+
 @dataclass(slots=True, frozen=True)
-class String(Object):
+class String(Object, Hashable):
     value: str
 
     def type(self) -> ObjectType:
@@ -48,9 +64,15 @@ class String(Object):
 
     def inspect(self) -> str:
         return self.value
-
+    
+    def hash_key(self) -> HashKey:
+        return HashKey(
+            type=self.type(),
+            value=hash(self.value)
+        )
+    
 @dataclass(slots=True, frozen=True)
-class Boolean(Object):
+class Boolean(Object, Hashable):
     value: bool
 
     def type(self) -> ObjectType:
@@ -58,6 +80,14 @@ class Boolean(Object):
 
     def inspect(self) -> str:
         return str(self.value).lower()
+
+    def hash_key(self) -> HashKey:
+        value = 1 if self.value else 0
+
+        return HashKey(
+            type=self.type(),
+            value=value,
+        )
 
 @dataclass(slots=True, frozen=True)
 class Null(Object):
@@ -152,5 +182,24 @@ class Array(Object):
         out.append('[')
         out.append(', '.join([str(e) for e in self.elements]))
         out.append(']')
+
+        return ''.join(out)
+
+class HashPair(NamedTuple):
+    key: Object
+    value: Object
+
+@dataclass(slots=True, frozen=True)
+class Hash(Object):
+    pairs: dict[HashKey, HashPair]
+
+    def type(self) -> ObjectType:
+        return ObjectType.HASH
+
+    def inspect(self) -> str:
+        out: list[str] = []
+        out.append('{')
+        out.append(', '.join([f"{k.inspect()}: {v.inspect()}" for k, v in self.pairs.values()]))
+        out.append('}')
 
         return ''.join(out)

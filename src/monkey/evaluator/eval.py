@@ -20,6 +20,7 @@ from monkey.ast import (
     CallExpression,
     ArrayLiteral,
     IndexExpression,
+    HashLiteral,
 )
 from monkey.object import (
     Object,
@@ -33,7 +34,11 @@ from monkey.object import (
     Environment,
     Function,
     BuiltInFn,
-    Array
+    Array,
+    Hashable,
+    HashKey,
+    HashPair,
+    Hash,
 )
 from .const import (
     TRUE,
@@ -150,9 +155,32 @@ def eval(node: Node | None, env: Environment) -> Object:
                 return index
 
             return eval_index_expression(left, index)
+
+        case HashLiteral():
+            return eval_hash_literal(node, env)
         
         case _:
             return Error(f"unknown node type: {node}")
+
+def eval_hash_literal(node: HashLiteral, env: Environment) -> Object:
+    pairs: dict[HashKey, HashPair] = {}
+
+    for key_node, value_node in node.pairs:
+        key = eval(key_node, env)
+        if is_error(key):
+            return key
+
+        if not isinstance(key, Hashable):
+            return Error(f"unusable as hash key: {key.type()}")
+
+        value = eval(value_node, env)
+        if is_error(value):
+            return value
+
+        hashed = key.hash_key()
+        pairs[hashed] = HashPair(key=key, value=value)
+
+    return Hash(pairs=pairs)
 
 def eval_index_expression(left: Object, index: Object) -> Object:
     match (left, index):
@@ -162,8 +190,22 @@ def eval_index_expression(left: Object, index: Object) -> Object:
                 return Error(f"array index out of bounds. got={idx}")
 
             return elements[idx]
+        
+        case (Hash(pairs=pairs), Object()):
+            if not isinstance(index, Hashable):
+                return Error(f"ununsable as hash key: {index.type()}")
+
+            key = index.hash_key()
+            if key not in pairs:
+                return NULL
+            
+            pair = pairs[key]
+            return pair.value
+            
+
         case _:
             return Error(f"index operator not supported: {left.type()}")
+
 
 def apply_function(fn: Object, args: Sequence[Object]):
     match fn:
