@@ -18,6 +18,8 @@ from monkey.ast import (
     Identifier,
     FunctionLiteral,
     CallExpression,
+    ArrayLiteral,
+    IndexExpression,
 )
 from monkey.object import (
     Object,
@@ -30,7 +32,8 @@ from monkey.object import (
     Error,
     Environment,
     Function,
-    BuiltInFn
+    BuiltInFn,
+    Array
 )
 from .const import (
     TRUE,
@@ -129,9 +132,38 @@ def eval(node: Node | None, env: Environment) -> Object:
                 return args[0]
 
             return apply_function(fn, args)
+
+        case ArrayLiteral(elements=elements):
+            # Evaluates array's elements
+            elem_values = eval_expressions(elements, env)
+            if len(elem_values) == 1 and is_error(elem_values[0]):
+                return elem_values[0]
+
+            return Array(elem_values)
+
+        case IndexExpression(left=array_left_exp, index=idx_exp):
+            left = eval(array_left_exp, env)
+            if is_error(left):
+                return left
+            index = eval(idx_exp, env)
+            if is_error(index):
+                return index
+
+            return eval_index_expression(left, index)
         
         case _:
             return Error(f"unknown node type: {node}")
+
+def eval_index_expression(left: Object, index: Object) -> Object:
+    match (left, index):
+        case (Array(elements=elements), Integer(value=idx)):
+            max_idx = len(elements) - 1
+            if idx < 0 or idx > max_idx:
+                return Error(f"array index out of bounds. got={idx}")
+
+            return elements[idx]
+        case _:
+            return Error(f"index operator not supported: {left.type()}")
 
 def apply_function(fn: Object, args: Sequence[Object]):
     match fn:
