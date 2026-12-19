@@ -179,6 +179,22 @@ class CallExpression(Expression):
         out.append(")")
         return ''.join(out)
 
-        
 
-    
+@dataclass(slots=True, frozen=True)
+class ArrayLiteral(Expression):
+    """
+    [1, 2, 3 + 3, fn(x) { x }, add(2, 2)]
+    """
+    token: Token # [
+    elements: Sequence[Expression]
+
+    def token_literal(self) -> str:
+        return self.token.literal
+
+    def __str__(self) -> str:
+        result: list[str] = []
+        result.append("[")
+        result.append(', '.join(str(e) for e in self.elements))
+        result.append(']')
+
+        return ''.join(result)

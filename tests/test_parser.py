@@ -33,6 +33,7 @@ from tests.helper import (
     new_fn,
     new_call,
     new_return,
+    new_array,
 )
 
 class TestUnit(unittest.TestCase):
@@ -1300,6 +1301,36 @@ add(1, 2 * 3, 4 + 5);
         self.check_parse_errors(p)
         
         self.assertEqual(program, expected)
+
+    def test_array_literal(self):
+        source = "[1, 2 * 2, 3 + 3]"
+
+        expected = Program([
+            ExpressionStatement(
+                token=new_token("["),
+                expression=new_array([
+                    new_int(1),
+                    new_infix(
+                        op="*",
+                        left=new_int(2),
+                        right=new_int(2),
+                    ),
+                    new_infix(
+                        op="+",
+                        left=new_int(3),
+                        right=new_int(3),
+                    )
+                ])
+            )
+        ])
+
+        lexer = Lexer(source)
+        p = Parser(lexer)
+        program = p.parse_program()
+        self.check_parse_errors(p)
+        
+        self.assertEqual(program, expected)
+
         
 
 if __name__ == '__main__':

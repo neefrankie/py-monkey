@@ -17,6 +17,7 @@ from monkey.ast import (
     BlockStatement,
     FunctionLiteral,
     CallExpression,
+    ArrayLiteral,
 )
 
 token_maps: dict[str, TokenType] = {
@@ -37,6 +38,8 @@ token_maps: dict[str, TokenType] = {
     '+': TokenType.PLUS,
     '{': TokenType.LBRACE,
     '}': TokenType.RBRACE,
+    '[': TokenType.LBRACKET,
+    ']': TokenType.RBRACKET,
     '': TokenType.EOF,
 }
 
@@ -161,4 +164,10 @@ def new_return(value: Expression | None) -> ReturnStatement:
     return ReturnStatement(
         token=new_token("return"),
         return_value=value,
+    )
+
+def new_array(elements: Sequence[Expression]) -> ArrayLiteral:
+    return ArrayLiteral(
+        token=new_token('['),
+        elements=elements,
     )
