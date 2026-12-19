@@ -234,8 +234,8 @@ class IndexExpression(Expression):
 
 @dataclass(slots=True, frozen=True)
 class HashLiteral(Expression):
-    token: Token
-    pairs: MutableMapping[Expression, Expression]
+    token: Token # '{'
+    pairs: tuple[tuple[Expression, Expression], ...]
 
     def token_literal(self) -> str:
         return self.token.literal
@@ -243,6 +243,6 @@ class HashLiteral(Expression):
     def __str__(self) -> str:
         out: list[str] = []
         out.append("{")
-        out.append("".join([f"{k}:{v}" for k, v in self.pairs.items()]))
+        out.append("".join([f"{k}:{v}" for k, v in self.pairs]))
         out.append("}")
         return "".join(out)

@@ -217,7 +217,7 @@ class Parser:
                     token=left_bracket,
                     elements=elements,
                 )
-            case TokenType.RBRACE:
+            case TokenType.LBRACE:
                 return self.parse_hash_literal()
             
             case TokenType.IF:
@@ -232,7 +232,7 @@ class Parser:
 
     def parse_hash_literal(self) -> Expression | None:
         left_brace_token = self.current_token
-        pairs: dict[Expression, Expression] = {}
+        pairs: list[tuple[Expression, Expression]] = []
 
         while not self.peek_token_is(TokenType.RBRACE):
             self.advance()
@@ -250,7 +250,7 @@ class Parser:
             if value is None:
                 return None
             
-            pairs[key] = value
+            pairs.append((key, value))
 
             if not self.peek_token_is(TokenType.RBRACE) and not self.expect_peek(TokenType.COMMA):
                 return None
@@ -260,7 +260,7 @@ class Parser:
 
         return HashLiteral(
             token=left_brace_token,
-            pairs=pairs,
+            pairs=tuple(pairs),
         )
             
 

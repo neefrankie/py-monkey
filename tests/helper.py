@@ -1,4 +1,4 @@
-from typing import Sequence
+from typing import MutableMapping, Sequence
 
 from monkey.token import Token, TokenType, lookup_ident
 from monkey.lexer import is_digit, is_letter
@@ -19,6 +19,7 @@ from monkey.ast import (
     CallExpression,
     ArrayLiteral,
     IndexExpression,
+    HashLiteral,
 )
 
 token_maps: dict[str, TokenType] = {
@@ -89,12 +90,6 @@ def new_infix(op: str, left: Expression, right: Expression) -> InfixExpression:
         right=right,
     )
 
-def new_index(left: Expression, index: Expression) -> IndexExpression:
-    return IndexExpression(
-        token=new_token('['),
-        left=left,
-        index=index
-    )
 
 def new_int(value: int) -> IntegerLiteral:
     return IntegerLiteral(
@@ -178,4 +173,17 @@ def new_array(elements: Sequence[Expression]) -> ArrayLiteral:
     return ArrayLiteral(
         token=new_token('['),
         elements=elements,
+    )
+
+def new_index(left: Expression, index: Expression) -> IndexExpression:
+    return IndexExpression(
+        token=new_token('['),
+        left=left,
+        index=index
+    )
+
+def new_hash(pairs: list[tuple[Expression, Expression]]) -> HashLiteral:
+    return HashLiteral(
+        token=new_token('{'),
+        pairs=tuple(pairs)
     )

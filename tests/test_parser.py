@@ -35,6 +35,7 @@ from tests.helper import (
     new_return,
     new_array,
     new_index,
+    new_hash,
 )
 
 class TestUnit(unittest.TestCase):
@@ -1355,6 +1356,29 @@ add(1, 2 * 3, 4 + 5);
         self.check_parse_errors(p)
         
         self.assertEqual(program, expected)
+
+    def test_hash_literal(self):
+        source = """
+{"one": 1, "two": 2, "three": 3}
+"""
+        expected = Program([
+            ExpressionStatement(
+                token=new_token("{"),
+                expression=new_hash([
+                    (new_str("one"), new_int(1)),
+                    (new_str("two"), new_int(2)),
+                    (new_str("three"), new_int(3)),
+                ])
+            )
+        ])
+
+        lexer = Lexer(source)
+        p = Parser(lexer)
+        program = p.parse_program()
+        self.check_parse_errors(p)
+        
+        self.assertEqual(program, expected)
+
 
         
 
