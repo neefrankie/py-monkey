@@ -17,6 +17,7 @@ class ObjectType(StrEnum):
     FUNCTION = "FUNCTION"
     STRING = "STRING"
     BUILTIN = "BUILTIN"
+    ARRAY = "ARRAY"
 
 
 class Object(ABC):
@@ -138,3 +139,18 @@ class BuiltInFn(Object, ABC):
 
     def inspect(self) -> str:
         return "builtin function"
+
+@dataclass(slots=True, frozen=True)
+class Array(Object):
+    elements: Sequence[Object]
+
+    def type(self) -> ObjectType:
+        return ObjectType.ARRAY
+
+    def inspect(self) -> str:
+        out: list[str] = []
+        out.append('[')
+        out.append(', '.join([str(e) for e in self.elements]))
+        out.append(']')
+
+        return ''.join(out)

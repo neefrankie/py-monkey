@@ -10,4 +10,5 @@ from .object import (
     Environment,
     Function,
     BuiltInFn,
+    Array,
 )
