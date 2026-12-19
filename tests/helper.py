@@ -18,6 +18,7 @@ from monkey.ast import (
     FunctionLiteral,
     CallExpression,
     ArrayLiteral,
+    IndexExpression,
 )
 
 token_maps: dict[str, TokenType] = {
@@ -86,6 +87,13 @@ def new_infix(op: str, left: Expression, right: Expression) -> InfixExpression:
         operator=op,
         left=left,
         right=right,
+    )
+
+def new_index(left: Expression, index: Expression) -> IndexExpression:
+    return IndexExpression(
+        token=new_token('['),
+        left=left,
+        index=index
     )
 
 def new_int(value: int) -> IntegerLiteral:

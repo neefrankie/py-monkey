@@ -34,6 +34,7 @@ from tests.helper import (
     new_call,
     new_return,
     new_array,
+    new_index,
 )
 
 class TestUnit(unittest.TestCase):
@@ -1321,6 +1322,30 @@ add(1, 2 * 3, 4 + 5);
                         right=new_int(3),
                     )
                 ])
+            )
+        ])
+
+        lexer = Lexer(source)
+        p = Parser(lexer)
+        program = p.parse_program()
+        self.check_parse_errors(p)
+        
+        self.assertEqual(program, expected)
+
+    def test_array_index(self):
+        source = "myArray[1 + 1]"
+
+        expected = Program([
+            ExpressionStatement(
+                token=new_token("myArray"),
+                expression=new_index(
+                    left=new_ident("myArray"),
+                    index=new_infix(
+                        op="+",
+                        left=new_int(1),
+                        right=new_int(1),
+                    )
+                )
             )
         ])
 
