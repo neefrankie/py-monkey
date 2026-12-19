@@ -194,6 +194,21 @@ if (5 < 10) {
             token = lexer.next_token()
             self.assertEqual(token, expected_token)
 
+    def test_hash(self):
+        source = '{"foo": "bar"}'
+        expected_tokens = [
+            Token(TokenType.LBRACE, "{"),
+            Token(TokenType.STRING, "foo"),
+            Token(TokenType.COLON, ":"),
+            Token(TokenType.STRING, "bar"),
+            Token(TokenType.RBRACE, "}"),
+        ]
+
+        lexer = Lexer(source)
+        for expected_token in expected_tokens:
+            token = lexer.next_token()
+            self.assertEqual(token, expected_token)
+
 
         
 
