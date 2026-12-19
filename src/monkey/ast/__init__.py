@@ -17,6 +17,7 @@ from .expression import (
     CallExpression,
     ArrayLiteral,
     IndexExpression,
+    HashLiteral,
 )
 from .statement import (
     LetStatement,

@@ -21,6 +21,7 @@ from monkey.ast import (
     CallExpression,
     ArrayLiteral,
     IndexExpression,
+    HashLiteral,
 )
 
 from .precedence import (
@@ -216,6 +217,9 @@ class Parser:
                     token=left_bracket,
                     elements=elements,
                 )
+            case TokenType.RBRACE:
+                return self.parse_hash_literal()
+            
             case TokenType.IF:
                 return self.parse_if_expression()
             
@@ -225,6 +229,41 @@ class Parser:
             case _:
                 msg = f"no prefix parse function for {current_token} found"
                 self._errors.append(msg)
+
+    def parse_hash_literal(self) -> Expression | None:
+        left_brace_token = self.current_token
+        pairs: dict[Expression, Expression] = {}
+
+        while not self.peek_token_is(TokenType.RBRACE):
+            self.advance()
+            key = self.parse_expression(Precedence.LOWEST)
+
+            if key is None:
+                return None
+
+            if not self.expect_peek(TokenType.COLON): # :
+                return None
+
+            self.advance() # skip :
+
+            value = self.parse_expression(Precedence.LOWEST)
+            if value is None:
+                return None
+            
+            pairs[key] = value
+
+            if not self.peek_token_is(TokenType.RBRACE) and not self.expect_peek(TokenType.COMMA):
+                return None
+
+        if not self.expect_peek(TokenType.RBRACE):
+            return None
+
+        return HashLiteral(
+            token=left_brace_token,
+            pairs=pairs,
+        )
+            
+
 
     def parse_infix_expression(self, left: Expression) -> Expression | None:
         match self.peek_token.type:

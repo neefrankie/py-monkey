@@ -1,5 +1,5 @@
 from dataclasses import dataclass, field
-from typing import Sequence
+from typing import MutableMapping, Sequence
 
 from monkey.token import Token
 
@@ -231,3 +231,18 @@ class IndexExpression(Expression):
         result.append('])')
 
         return ''.join(result)
+
+@dataclass(slots=True, frozen=True)
+class HashLiteral(Expression):
+    token: Token
+    pairs: MutableMapping[Expression, Expression]
+
+    def token_literal(self) -> str:
+        return self.token.literal
+
+    def __str__(self) -> str:
+        out: list[str] = []
+        out.append("{")
+        out.append("".join([f"{k}:{v}" for k, v in self.pairs.items()]))
+        out.append("}")
+        return "".join(out)
