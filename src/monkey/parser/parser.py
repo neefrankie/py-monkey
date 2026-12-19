@@ -20,26 +20,13 @@ from monkey.ast import (
     FunctionLiteral,
     CallExpression,
     ArrayLiteral,
+    IndexExpression,
 )
 
-from .precedence import Precedence
-
-def get_precedence(token_type: TokenType) -> Precedence:
-    match token_type:
-        case TokenType.EQ | TokenType.NOT_EQ:
-            return Precedence.EQUALS
-        case TokenType.LT | TokenType.GT:
-            return Precedence.LESSGREATER
-        case TokenType.PLUS | TokenType.MINUS:
-            return Precedence.SUM
-        case TokenType.SLASH | TokenType.ASTERISK:
-            return Precedence.PRODUCT
-        case TokenType.LPAREN:
-            return Precedence.CALL
-        case _:
-            return Precedence.LOWEST
-        
-
+from .precedence import (
+    get_precedence,
+    Precedence,
+)
 
 class Parser:
     def __init__(self, lexer: Lexer):
@@ -221,6 +208,7 @@ class Parser:
             case TokenType.LPAREN:
                 exp = self.parse_grouped_expression()
                 return exp
+            
             case TokenType.LBRACKET:
                 left_bracket = self.current_token
                 elements = self.parse_expression_list(TokenType.RBRACKET)
@@ -230,8 +218,10 @@ class Parser:
                 )
             case TokenType.IF:
                 return self.parse_if_expression()
+            
             case TokenType.FUNCTION:
                 return self.parse_function_literal()
+            
             case _:
                 msg = f"no prefix parse function for {current_token} found"
                 self._errors.append(msg)
@@ -269,31 +259,30 @@ class Parser:
                 )
 
             case TokenType.LPAREN: # if next token is '('
+                # add(1 + 1)
                 self.advance() # move to '('
                 return self.parse_call_expression(left)
+
+            case TokenType.LBRACKET:
+                # myArray[1]
+                self.advance() # move to '['
+                return self.parse_index_expression(left)
 
             case _:
                 self._errors.append(f'no infix defined for {self.current_token}')
                 return None
 
-    def parse_grouped_expression(self) -> Expression | None:
-        self.advance() # after (
-
-        expr = self.parse_expression(Precedence.LOWEST) # consume until )
-
-        if not self.expect_peek(TokenType.RPAREN):
-            return None
-
-        # if reaching ), expect_peek() will consume it, so current token stops at )
-        return expr
-
     def parse_expression_list(self, end: TokenType) -> list[Expression]:
+        """
+        Parse comma-separated arguments list or array elements
+        starting from ( or [ token until a end token is found.
+        """
         # current token is [
         if self.peek_token_is(end):
             self.advance() # skip ]
             return []
         
-        self.advance() # after [
+        self.advance() # after [ or (
         array: list[Expression] = []
         element = self.parse_expression(Precedence.LOWEST)
         if element is None:
@@ -309,7 +298,7 @@ class Parser:
                 continue
             array.append(e)
 
-        if not self.expect_peek(end):
+        if not self.expect_peek(end): # check closing ) or ]
             return []
 
         return array
@@ -322,6 +311,35 @@ class Parser:
             function=function, # function name
             arguments=args,
         )
+
+    def parse_index_expression(self, left: Expression) -> Expression | None:
+        left_bracket = self.current_token
+        self.advance() # skip [
+        index = self.parse_expression(Precedence.LOWEST)
+        if index is None:
+            self._errors.append(f"failed to parse array index {self.current_token}")
+            return None
+
+        if not self.expect_peek(TokenType.RBRACKET):
+            return None
+
+        return IndexExpression(
+            token=left_bracket,
+            left=left,
+            index=index,
+        )
+
+    def parse_grouped_expression(self) -> Expression | None:
+        self.advance() # after (
+
+        expr = self.parse_expression(Precedence.LOWEST) # consume until )
+
+        if not self.expect_peek(TokenType.RPAREN):
+            return None
+
+        # if reaching ), expect_peek() will consume it, so current token stops at )
+        return expr
+
 
     def parse_block_statement(self) -> BlockStatement | None:
         lbrace_token = self.current_token # {
