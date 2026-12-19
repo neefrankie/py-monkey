@@ -15,9 +15,9 @@ class TokenType(StrEnum):
     ASSIGN = '='
     PLUS = '+'
     MINUS = '-'
-    BANG = '!'
     ASTERISK = '*'
     SLASH = '/'
+    BANG = '!'
     LT = '<'
     GT = '>'
     EQ = '=='
@@ -26,6 +26,7 @@ class TokenType(StrEnum):
     # Separators
     COMMA = ','
     SEMICOLON = ';'
+    COLON = ':'
 
     LPAREN = '('
     RPAREN = ')'

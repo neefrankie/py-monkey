@@ -101,6 +101,12 @@ class Lexer:
             case '-':
                 self.advance()
                 return Token(TokenType.MINUS, ch)
+            case '*':
+                self.advance()
+                return Token(TokenType.ASTERISK, ch)
+            case '/':
+                self.advance()
+                return Token(TokenType.SLASH, ch)
             case '!':
                 if self.peek_char() == '=':
                     literal = self.read_and_advance(2)
@@ -108,33 +114,27 @@ class Lexer:
                 else: 
                     self.advance()
                     return Token(TokenType.BANG, ch)
-            case '/':
-                self.advance()
-                return Token(TokenType.SLASH, ch)
-            case '*':
-                self.advance()
-                return Token(TokenType.ASTERISK, ch)
             case '<':
                 self.advance()
                 return Token(TokenType.LT, ch)
             case '>':
                 self.advance()
                 return Token(TokenType.GT, ch)
+            case ',':
+                self.advance()
+                return Token(TokenType.COMMA, ch)
             case ';':
                 self.advance()
                 return Token(TokenType.SEMICOLON, ch)
+            case ':':
+                self.advance()
+                return Token(TokenType.COLON, ch)
             case '(':
                 self.advance()
                 return Token(TokenType.LPAREN, ch)
             case ')':
                 self.advance()
                 return Token(TokenType.RPAREN, ch)
-            case ',':
-                self.advance()
-                return Token(TokenType.COMMA, ch)
-            case '+':
-                self.advance()
-                return Token(TokenType.PLUS, ch)
             case '{':
                 self.advance()
                 return Token(TokenType.LBRACE, ch)
