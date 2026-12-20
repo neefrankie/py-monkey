@@ -1426,7 +1426,114 @@ add(1, 2 * 3, 4 + 5);
                 
                 self.assertEqual(program, expected)
 
+    def test_quote_unquote(self):
+        cases = [
+            (
+                'quote(unquote(4))',
+                Program([
+                    ExpressionStatement(
+                        token=new_token("quote"),
+                        expression=new_call(
+                            name="quote",
+                            args=[
+                                new_call(
+                                    name="unquote",
+                                    args=[
+                                        new_int(4)
+                                    ]
+                                )
+                            ]
+                        )
+                    )
+                ])
+            ),
+            (
+                'quote(unquote(4 + 4))',
+                Program([
+                    ExpressionStatement(
+                        token=new_token("quote"),
+                        expression=new_call(
+                            name="quote",
+                            args=[
+                                new_call(
+                                    name="unquote",
+                                    args=[
+                                        new_infix(
+                                            op="+",
+                                            left=new_int(4),
+                                            right=new_int(4)
+                                        )
+                                    ]
+                                )
+                            ]
+                        )
+                    )
+                ])
+            ),
+            (
+                'quote(8 + unquote(4 + 4))',
+                Program([
+                    ExpressionStatement(
+                        token=new_token("quote"),
+                        expression=new_call(
+                            name="quote",
+                            args=[
+                                new_infix(
+                                    op="+",
+                                    left=new_int(8),
+                                    right=new_call(
+                                        name="unquote",
+                                        args=[
+                                            new_infix(
+                                                op="+",
+                                                left=new_int(4),
+                                                right=new_int(4),
+                                            )
+                                        ]
+                                    )
+                                )
+                            ]
+                        )
+                    )
+                ])
+            ),
+            (
+                'quote(unquote(4 + 4) + 8)',
+                Program([
+                    ExpressionStatement(
+                        token=new_token("quote"),
+                        expression=new_call(
+                            name="quote",
+                            args=[
+                                new_infix(
+                                    op="+",
+                                    left=new_call(
+                                        name="unquote",
+                                        args=[
+                                            new_infix(
+                                                op="+",
+                                                left=new_int(4),
+                                                right=new_int(4),
+                                            )
+                                        ]
+                                    ),
+                                    right=new_int(8),
+                                )
+                            ]
+                        )
+                    )
+                ])
+            )
+        ]
 
+        for source, expected in cases:
+            with self.subTest(source):
+                lexer = Lexer(source)
+                p = Parser(lexer)
+                program = p.parse_program()
+                self.check_parse_errors(p)
+                print(program)
+                self.assertEqual(program, expected)
         
 
 if __name__ == '__main__':
