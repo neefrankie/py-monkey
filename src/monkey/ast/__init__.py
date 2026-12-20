@@ -24,3 +24,4 @@ from .statement import (
     ReturnStatement,
     ExpressionStatement,
 )
+from .modify import modify
