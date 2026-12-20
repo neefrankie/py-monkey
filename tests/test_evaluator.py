@@ -22,6 +22,7 @@ from monkey.object import (
     Array,
     Hash,
     HashPair,
+    Quote,
 )
 from monkey.ast import (
     ExpressionStatement,
@@ -418,6 +419,42 @@ let two = "two";
                 actual = eval_src(src)
                 self.assertEqual(actual, expected)
 
+    def test_quote(self):
+        cases = [
+            (
+                'quote(5)',
+                Quote(new_int(5))
+            ),
+            (
+                'quote(5 + 8)',
+                Quote(
+                    new_infix(
+                        op="+",
+                        left=new_int(5),
+                        right=new_int(8)
+                    )
+                )
+            ),
+            (
+                'quote(foobar)',
+                Quote(new_ident("foobar"))
+            ),
+            (
+                'quote(foobar + barfoo)',
+                Quote(
+                    new_infix(
+                        op="+",
+                        left=new_ident("foobar"),
+                        right=new_ident("barfoo")
+                    )
+                )
+            )
+        ]
+
+        for src, expected in cases:
+            with self.subTest(src):
+                actual = eval_src(src)
+                self.assertEqual(actual, expected)
 
 
 if __name__ == "__main__":

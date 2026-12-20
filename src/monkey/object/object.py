@@ -4,6 +4,7 @@ from enum import StrEnum
 from typing import NamedTuple, Optional, Sequence
 
 from monkey.ast import (
+    Node,
     Identifier,
     BlockStatement,
 )
@@ -19,6 +20,7 @@ class ObjectType(StrEnum):
     BUILTIN = "BUILTIN"
     ARRAY = "ARRAY"
     HASH = "HASH"
+    QUOTE = "QUOTE"
 
 class HashKey(NamedTuple):
     type: ObjectType
@@ -203,3 +205,13 @@ class Hash(Object):
         out.append('}')
 
         return ''.join(out)
+
+@dataclass(slots=True, frozen=True)
+class Quote(Object):
+    node: Node
+
+    def type(self) -> ObjectType:
+        return ObjectType.QUOTE
+
+    def inspect(self) -> str:
+        return f'QUOTE({self.node})'

@@ -39,6 +39,7 @@ from monkey.object import (
     HashKey,
     HashPair,
     Hash,
+    Quote,
 )
 from .const import (
     TRUE,
@@ -47,6 +48,9 @@ from .const import (
 )
 from .builtin import (
     BUILTINS,
+)
+from .quote_unquote import (
+    quote,
 )
 
 def eval(node: Node | None, env: Environment) -> Object:
@@ -129,6 +133,9 @@ def eval(node: Node | None, env: Environment) -> Object:
             function=function,
             arguments=arguments
         ):
+            if function.token_literal() == "quote":
+                return quote(node.arguments[0])
+            
             fn = eval(function, env)
             if is_error(fn):
                 return fn

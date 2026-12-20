@@ -15,4 +15,5 @@ from .object import (
     HashKey,
     HashPair,
     Hash,
+    Quote,
 )
