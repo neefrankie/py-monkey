@@ -456,6 +456,47 @@ let two = "two";
                 actual = eval_src(src)
                 self.assertEqual(actual, expected)
 
+    def test_quote_unquote(self) -> None:
+        cases = [
+            (
+                'quote(unquote(4))',
+                Quote(
+                    node=new_int(4)
+                )
+            ),
+            (
+                'quote(unquqote(4 + 4))',
+                Quote(
+                    node=new_int(8)
+                )
+            ),
+            (
+                'quote(8 + unquote(4 + 4))',
+                Quote(
+                    node=new_infix(
+                        op="+",
+                        left=new_int(8),
+                        right=new_int(8)
+                    )
+                )
+            ),
+            (
+                'quote(unquote(4 + 4) + 8)',
+                Quote(
+                    node=new_infix(
+                        op="+",
+                        left=new_int(8),
+                        right=new_int(8)
+                    )
+                )
+            )
+        ]
+
+        for src, expected in cases:
+            with self.subTest(src):
+                actual = eval_src(src)
+                self.assertEqual(actual, expected)
+
 
 if __name__ == "__main__":
     unittest.main()
