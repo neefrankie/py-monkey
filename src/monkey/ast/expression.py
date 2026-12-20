@@ -1,5 +1,5 @@
 from dataclasses import dataclass, field
-from typing import MutableMapping, Sequence
+from typing import Sequence
 
 from monkey.token import Token
 
@@ -40,6 +40,21 @@ class StringNode(Expression):
         return self.value
 
 @dataclass(slots=True)
+class BooleanNode(Expression):
+    # true;
+    # false;
+    # let foobar = true;
+    # let barfoo = false;
+    token: Token
+    value: bool
+
+    def token_literal(self) -> str:
+        return self.token.literal
+
+    def __str__(self) -> str:
+        return str(self.value).lower()
+
+@dataclass(slots=True)
 class PrefixExpression(Expression):
     # -5;
     # !foobar;
@@ -72,20 +87,7 @@ class InfixExpression(Expression):
     def __str__(self) -> str:
         return f"({self.left} {self.operator} {self.right})"
 
-@dataclass(slots=True)
-class BooleanNode(Expression):
-    # true;
-    # false;
-    # let foobar = true;
-    # let barfoo = false;
-    token: Token
-    value: bool
 
-    def token_literal(self) -> str:
-        return self.token.literal
-
-    def __str__(self) -> str:
-        return str(self.value).lower()
 
 
 @dataclass(slots=True)
@@ -182,7 +184,7 @@ class CallExpression(Expression):
         return ''.join(out)
 
 
-@dataclass(slots=True, frozen=True)
+@dataclass(slots=True)
 class ArrayLiteral(Expression):
     """
     Parses array.
@@ -203,7 +205,7 @@ class ArrayLiteral(Expression):
 
         return ''.join(result)
 
-@dataclass(slots=True, frozen=True)
+@dataclass(slots=True)
 class IndexExpression(Expression):
     """
     Parse array call.
@@ -232,7 +234,7 @@ class IndexExpression(Expression):
 
         return ''.join(result)
 
-@dataclass(slots=True, frozen=True)
+@dataclass(slots=True)
 class HashLiteral(Expression):
     token: Token # '{'
     pairs: tuple[tuple[Expression, Expression], ...]
