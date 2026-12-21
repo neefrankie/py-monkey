@@ -44,6 +44,8 @@ class TokenType(StrEnum):
     ELSE = 'ELSE'
     RETURN = 'RETURN'
 
+    MACRO = 'MACRO'
+
 @dataclass(slots=True, frozen=True)
 class Token:
     type: TokenType
@@ -68,5 +70,7 @@ def lookup_ident(ident: str) -> TokenType:
             return TokenType.ELSE
         case 'return':
             return TokenType.RETURN
+        case "macro":
+            return TokenType.MACRO
         case _:
             return TokenType.IDENT

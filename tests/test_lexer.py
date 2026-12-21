@@ -209,6 +209,28 @@ if (5 < 10) {
             token = lexer.next_token()
             self.assertEqual(token, expected_token)
 
+    def test_macro(self):
+        source = "macro(x, y) { x + y }"
+        expected = [
+            Token(TokenType.MACRO, "macro"),
+            Token(TokenType.LPAREN, "("),
+            Token(TokenType.IDENT, "x"),
+            Token(TokenType.COMMA, ","),
+            Token(TokenType.IDENT, "y"),
+            Token(TokenType.RPAREN, ")"),
+            Token(TokenType.LBRACE, "{"),
+            Token(TokenType.IDENT, "x"),
+            Token(TokenType.PLUS, "+"),
+            Token(TokenType.IDENT, "y"),
+            Token(TokenType.RBRACE, "}"),
+            Token(TokenType.EOF, ""),
+        ]
+
+        lexer = Lexer(source)
+        for expected_token in expected:
+            token = lexer.next_token()
+            self.assertEqual(token, expected_token)
+
 
         
 
