@@ -248,3 +248,22 @@ class HashLiteral(Expression):
         out.append("".join([f"{k}:{v}" for k, v in self.pairs]))
         out.append("}")
         return "".join(out)
+
+@dataclass(slots=True)
+class MacroLiteral(Expression):
+    token: Token # 'macro'
+    parameters: Sequence[Identifier]
+    body: BlockStatement | None
+
+    def token_literal(self) -> str:
+        return self.token.literal
+
+    def __str__(self) -> str:
+        out: list[str] = []
+        out.append(self.token_literal())
+        out.append("(")
+        out.append(', '.join(str(p) for p in self.parameters))
+        out.append(") ")
+        out.append(str(self.body))
+
+        return ''.join(out)

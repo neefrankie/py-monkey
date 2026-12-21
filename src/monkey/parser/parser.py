@@ -22,6 +22,7 @@ from monkey.ast import (
     ArrayLiteral,
     IndexExpression,
     HashLiteral,
+    MacroLiteral,
 )
 
 from .precedence import (
@@ -225,6 +226,9 @@ class Parser:
             
             case TokenType.FUNCTION:
                 return self.parse_function_literal()
+
+            case TokenType.MACRO:
+                return self.parse_macro_literal()
             
             case _:
                 msg = f"no prefix parse function for {current_token} found"
@@ -455,6 +459,25 @@ class Parser:
         return FunctionLiteral(
             token=fn_token,
             parameters=parameters,
+            body=body,
+        )
+
+    def parse_macro_literal(self) -> MacroLiteral | None:
+        macro_token = self.current_token
+
+        if not self.expect_peek(TokenType.LPAREN):
+            return None
+
+        paramters = self.parse_function_parameters()
+
+        if not self.expect_peek(TokenType.LBRACE):
+            return None
+
+        body = self.parse_block_statement()
+
+        return MacroLiteral(
+            token=macro_token,
+            parameters=paramters,
             body=body,
         )
 
