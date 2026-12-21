@@ -598,6 +598,21 @@ infix_expression(x, y);
                 ])
             ),
             (
+                # What happens if we use quote(b - a) here?
+                # evaluated = eval(macro.body, eval_env) perform these steps:
+                # 
+                # arguments in env is:
+                # a: Quote(Infix( 2 + 1 ))
+                # b: Quote(Infix( 10 - 5))
+                # CallExpression("quote", [InfixNode(b - a)])
+                # Call quote(Infix(b - a))
+                # Call eval_unquote_calls(InfixNode(b - a))
+                # Get Quote(InfixNode(b - a)) -> evaluated
+                # So expand_macros will get InfixNode(b - a).
+                # b and a are replace literally.
+                # They are not replaced as arguments.
+                # `unquote` treat b and a as variables so their
+                # values are searched against environment.
                 """
 let reverse = macro(a, b) { quote(unquote(b) - unquote(a)); };
 reverse(2 + 2, 10 - 5);

@@ -138,6 +138,7 @@ def eval(node: Node | None, env: Environment) -> Object:
             function=function,
             arguments=arguments
         ):
+            # Wrap quote AST nodes without actually evaluating them
             if function.token_literal() == "quote":
                 return quote(node.arguments[0], env)
             
@@ -384,9 +385,31 @@ def is_error(obj: Object | None) -> bool:
 # === Macro ===
 
 def quote(node: Node, env: Environment) -> Object:
+    """
+    Args:
+        node: argument to quote.
+    """
     node = eval_unquote_calls(node, env)
     return Quote(node)
 
+def eval_unquote_calls(quoted: Node, env: Environment) -> Node:
+    def modifier(node: Node) -> Node:
+        match node:
+            case CallExpression(function=function, arguments=arguments):
+                if function.token_literal() != "unquote":
+                    return node
+
+                if len(arguments) != 1:
+                    return node
+
+                unquotted = eval(arguments[0], env)
+
+                return convert_object_to_ast_node(unquotted)
+
+            case _:
+                return node
+            
+    return modify(quoted, modifier)
 
 def convert_object_to_ast_node(obj: Object) -> Node:
     match obj:
@@ -411,24 +434,7 @@ def convert_object_to_ast_node(obj: Object) -> Node:
         case _:
             raise Exception(f"{obj} is not a valid object")
 
-def eval_unquote_calls(quoted: Node, env: Environment) -> Node:
-    def modifier(node: Node) -> Node:
-        match node:
-            case CallExpression(function=function, arguments=arguments):
-                if function.token_literal() != "unquote":
-                    return node
 
-                if len(arguments) != 1:
-                    return node
-
-                unquotted = eval(arguments[0], env)
-
-                return convert_object_to_ast_node(unquotted)
-
-            case _:
-                return node
-            
-    return modify(quoted, modifier)
 
 # === Parse macro definitions ===
 
@@ -502,7 +508,8 @@ def extend_macro_env(macro: Macro, args: list[Quote]) -> Environment:
     extended = Environment(outer=macro.env)
 
     # Use parameters in macro defintion to find arguments.
-    for idx, param in enumerate(macro.parameters):
-        extended.set(param.value, args[idx])
+    # {str: Quote} pair.
+    for param, arg in zip(macro.parameters, args):
+        extended.set(param.value, arg)
 
     return extended
