@@ -36,6 +36,8 @@ from tests.helper import (
     new_array,
     new_index,
     new_hash,
+    new_macro,
+    new_exp_stmt,
 )
 
 class TestUnit(unittest.TestCase):
@@ -1532,8 +1534,38 @@ add(1, 2 * 3, 4 + 5);
                 p = Parser(lexer)
                 program = p.parse_program()
                 self.check_parse_errors(p)
-                print(program)
                 self.assertEqual(program, expected)
+
+    def test_macro_literal(self):
+        source = 'macro(x, y) { x + y; }'
+
+        expected = Program([
+            new_exp_stmt(
+                "macro",
+                expression=new_macro(
+                    parameters=[
+                        new_ident("x"),
+                        new_ident("y"),
+                    ],
+                    body=new_block([
+                        new_exp_stmt(
+                            token="x",
+                            expression=new_infix(
+                                op="+",
+                                left=new_ident("x"),
+                                right=new_ident("y"),
+                            )
+                        )
+                    ]),
+                )
+            )
+        ])
+
+        lexer = Lexer(source)
+        p = Parser(lexer)
+        program = p.parse_program()
+        self.check_parse_errors(p)
+        self.assertEqual(program, expected)
         
 
 if __name__ == '__main__':

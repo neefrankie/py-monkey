@@ -6,6 +6,7 @@ from monkey.ast import (
     Expression,
     Statement,
     LetStatement,
+    ExpressionStatement,
     Identifier,
     IntegerLiteral,
     StringNode,
@@ -20,6 +21,7 @@ from monkey.ast import (
     ArrayLiteral,
     IndexExpression,
     HashLiteral,
+    MacroLiteral,
 )
 
 token_maps: dict[str, TokenType] = {
@@ -80,6 +82,12 @@ def new_let(name: str, value: Expression) -> LetStatement:
         token=new_token("let"),
         name=new_ident(name),
         value=value
+    )
+
+def new_exp_stmt(token: str, expression: Expression) -> ExpressionStatement:
+    return ExpressionStatement(
+        token=new_token(token),
+        expression=expression
     )
 
 def new_infix(op: str, left: Expression, right: Expression) -> InfixExpression:
@@ -155,6 +163,14 @@ def new_fn(
         parameters=parameters,
         body=body,
     )
+
+def new_macro(parameters: list[Identifier], body: BlockStatement) -> MacroLiteral:
+    return MacroLiteral(
+        token=new_token("macro"),
+        parameters=parameters,
+        body=body,
+    )
+
 
 def new_call(name: str, args: Sequence[Expression]) -> CallExpression:
     return CallExpression(
