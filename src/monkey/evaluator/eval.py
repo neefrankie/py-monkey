@@ -25,6 +25,7 @@ from monkey.ast import (
     ArrayLiteral,
     IndexExpression,
     HashLiteral,
+    MacroLiteral,
     modify,
 )
 from monkey.object import (
@@ -45,6 +46,7 @@ from monkey.object import (
     HashPair,
     Hash,
     Quote,
+    Macro,
 )
 from .const import (
     TRUE,
@@ -55,53 +57,6 @@ from .builtin import (
     BUILTINS,
 )
 
-
-def quote(node: Node, env: Environment) -> Object:
-    node = eval_unquote_calls(node, env)
-    return Quote(node)
-
-
-def convert_object_to_ast_node(obj: Object) -> Node:
-    match obj:
-        case Integer(value=value):
-            t = Token(
-                type=TokenType.INT,
-                literal=str(value)
-            )
-            return IntegerLiteral(token=t, value=value)
-
-        case Boolean(value=value):
-            t = (
-                Token(TokenType.TRUE, literal="true") 
-                if value 
-                else Token(TokenType.FALSE, literal="false")
-            )
-            return BooleanNode(token=t, value=value)
-
-        case Quote(node=node):
-            return node
-
-        case _:
-            raise Exception(f"{obj} is not a valid object")
-
-def eval_unquote_calls(quoted: Node, env: Environment) -> Node:
-    def modifier(node: Node) -> Node:
-        match node:
-            case CallExpression(function=function, arguments=arguments):
-                if function.token_literal() != "unquote":
-                    return node
-
-                if len(arguments) != 1:
-                    return node
-
-                unquotted = eval(arguments[0], env)
-
-                return convert_object_to_ast_node(unquotted)
-
-            case _:
-                return node
-            
-    return modify(quoted, modifier)
 
 def eval(node: Node | None, env: Environment) -> Object:
     match node:
@@ -425,3 +380,129 @@ def is_error(obj: Object | None) -> bool:
         return obj.type() == ObjectType.ERROR
 
     return False
+
+# === Macro ===
+
+def quote(node: Node, env: Environment) -> Object:
+    node = eval_unquote_calls(node, env)
+    return Quote(node)
+
+
+def convert_object_to_ast_node(obj: Object) -> Node:
+    match obj:
+        case Integer(value=value):
+            t = Token(
+                type=TokenType.INT,
+                literal=str(value)
+            )
+            return IntegerLiteral(token=t, value=value)
+
+        case Boolean(value=value):
+            t = (
+                Token(TokenType.TRUE, literal="true") 
+                if value 
+                else Token(TokenType.FALSE, literal="false")
+            )
+            return BooleanNode(token=t, value=value)
+
+        case Quote(node=node):
+            return node
+
+        case _:
+            raise Exception(f"{obj} is not a valid object")
+
+def eval_unquote_calls(quoted: Node, env: Environment) -> Node:
+    def modifier(node: Node) -> Node:
+        match node:
+            case CallExpression(function=function, arguments=arguments):
+                if function.token_literal() != "unquote":
+                    return node
+
+                if len(arguments) != 1:
+                    return node
+
+                unquotted = eval(arguments[0], env)
+
+                return convert_object_to_ast_node(unquotted)
+
+            case _:
+                return node
+            
+    return modify(quoted, modifier)
+
+# === Parse macro definitions ===
+
+def define_macros(program: Program, env: Environment):
+    definitions: list[int] = []
+
+    for i, statement in enumerate(program.statements):
+        if is_macro_definition(statement):
+            add_macro(statement, env)
+            definitions.append(i)
+
+    for i in reversed(definitions):
+        program.statements.pop(i)
+
+def is_macro_definition(node: Statement) -> bool:
+    if not isinstance(node, LetStatement):
+        return False
+
+    if not isinstance(node.value, MacroLiteral):
+        return False
+
+    return True
+
+def add_macro(node: Statement, env: Environment):
+    if not isinstance(node, LetStatement):
+        return
+
+    if not isinstance(node.value, MacroLiteral):
+        return
+
+    macro = Macro(
+        parameters=node.value.parameters,
+        body=node.value.body,
+        env=env # TODO: is this correct?
+    )
+
+    env.set(node.name.value, macro)
+
+# === Expand macro calls ===
+
+def expand_macros(program: Program, env: Environment) -> Node:
+    def modifier(node: Node) -> Node:
+        if not isinstance(node, CallExpression):
+            return node
+
+        # Maco call has same form as function call.
+        if not isinstance(node.function, Identifier):
+            return node
+
+        macro = env.get(node.function.value)
+        if not isinstance(macro, Macro):
+            return node
+
+        # arguments to macro call.
+        args = [
+            Quote(a)
+            for a in node.arguments
+        ]
+        eval_env = extend_macro_env(macro, args)
+        # quote/unquote is converted here.
+        evaluated = eval(macro.body, eval_env)
+
+        if not isinstance(evaluated, Quote):
+            raise Exception("we only support returning AST-nodes from macros.")
+
+        return evaluated.node
+
+    return modify(program, modifier)
+
+def extend_macro_env(macro: Macro, args: list[Quote]) -> Environment:
+    extended = Environment(outer=macro.env)
+
+    # Use parameters in macro defintion to find arguments.
+    for idx, param in enumerate(macro.parameters):
+        extended.set(param.value, args[idx])
+
+    return extended

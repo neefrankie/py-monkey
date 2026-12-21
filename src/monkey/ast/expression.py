@@ -251,6 +251,7 @@ class HashLiteral(Expression):
 
 @dataclass(slots=True)
 class MacroLiteral(Expression):
+    # parse macro definition
     token: Token # 'macro'
     parameters: Sequence[Identifier]
     body: BlockStatement | None

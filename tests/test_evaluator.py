@@ -7,7 +7,6 @@ if str(root_dir) not in sys.path:
     
 
 import unittest
-from monkey.evaluator import eval
 from monkey.lexer import Lexer
 from monkey.parser import Parser
 from monkey.object import (
@@ -23,10 +22,18 @@ from monkey.object import (
     Hash,
     HashPair,
     Quote,
+    Macro,
 )
 from monkey.ast import (
     ExpressionStatement,
+    Program,
 )
+from monkey.evaluator import (
+    eval,
+    define_macros,
+    expand_macros,
+)
+
 # with relative import you have to run it this way:
 # python -m unittest tests/test_evaluator.py
 from tests.helper import (
@@ -35,8 +42,8 @@ from tests.helper import (
     new_infix,
     new_ident,
     new_int,
-    new_str,
     new_bool,
+    new_exp_stmt
 )
 
 def eval_src(source: str) -> Object:
@@ -532,6 +539,105 @@ let two = "two";
             with self.subTest(src):
                 actual = eval_src(src)
                 self.assertEqual(actual, expected)
+
+    def test_define_macros(self):
+        source = """
+let number = 1;
+let function = fn(x, y) { x + y };
+let mymacro = macro(x, y) { x + y; };
+"""
+        lexer = Lexer(source)
+        p = Parser(lexer)
+        program = p.parse_program()
+        env = Environment()
+
+        define_macros(program, env)
+
+        self.assertIsNone(env.get("number"))
+        self.assertIsNone(env.get("function"))
+
+        actual = env.get("mymacro")
+        self.assertIsNotNone(actual)
+
+        expected = Macro(
+            parameters=[
+                new_ident("x"),
+                new_ident("y"),
+            ],
+            body=new_block([
+                new_exp_stmt(
+                    token="x",
+                    expression=new_infix(
+                        "+",
+                        new_ident("x"),
+                        new_ident("y")
+                    )
+                )
+            ]),
+            env=env
+        )
+
+        self.assertEqual(actual, expected)
+
+    def test_expand_macros(self):
+        cases = [
+            (
+                """
+let infix_expression = macro(x, y) { quote(1 + 2); };
+infix_expression(x, y);                
+""",
+                Program([
+                    new_exp_stmt(
+                        token="infix_expression", # token is not changed.
+                        expression=new_infix(
+                            op="+",
+                            left=new_int(1),
+                            right=new_int(2)
+                        )
+                    )
+                ])
+            ),
+            (
+                """
+let reverse = macro(a, b) { quote(unquote(b) - unquote(a)); };
+reverse(2 + 2, 10 - 5);
+""",
+                Program([
+                    new_exp_stmt(
+                        token="reverse",
+                        expression=new_infix(
+                            op="-",
+                            left=new_infix(
+                                op="-",
+                                left=new_int(10),
+                                right=new_int(5),
+                            ),
+                            right=new_infix(
+                                op="+",
+                                left=new_int(2),
+                                right=new_int(2),
+                            )
+                        )
+                    )
+                ])
+
+            )
+        ]
+
+        for source, expected in cases:
+            lexer = Lexer(source)
+            p = Parser(lexer)
+            program = p.parse_program()
+
+            env = Environment()
+            define_macros(program, env)
+            expanded = expand_macros(program, env)
+            print(expanded)
+            self.assertEqual(expanded, expected)
+            
+
+        
+        
 
 
 if __name__ == "__main__":

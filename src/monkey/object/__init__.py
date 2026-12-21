@@ -16,4 +16,5 @@ from .object import (
     HashPair,
     Hash,
     Quote,
+    Macro,
 )

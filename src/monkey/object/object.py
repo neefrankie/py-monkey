@@ -21,6 +21,7 @@ class ObjectType(StrEnum):
     ARRAY = "ARRAY"
     HASH = "HASH"
     QUOTE = "QUOTE"
+    MACRO = "MACRO"
 
 class HashKey(NamedTuple):
     type: ObjectType
@@ -32,6 +33,8 @@ class Hashable(ABC):
     def hash_key(self) -> HashKey:
         pass
 
+
+
 class Object(ABC):
     @abstractmethod
     def type(self) -> ObjectType:
@@ -40,6 +43,24 @@ class Object(ABC):
     @abstractmethod
     def inspect(self) -> str:
         pass
+
+@dataclass(slots=True)
+class Environment:
+    store: dict[str, Object] = field(default_factory=dict)
+    outer: Optional['Environment'] = None
+
+    def get(self, name: str) -> Object | None:
+        if name in self.store:
+            return self.store[name]
+
+        if self.outer:
+            return self.outer.get(name)
+
+        return None
+
+    def set(self, name: str, value: Object) -> Object:
+        self.store[name] = value
+        return value
 
 @dataclass(slots=True, frozen=True)
 class Integer(Object, Hashable):
@@ -119,23 +140,7 @@ class Error(Object):
     def inspect(self) -> str:
         return f"ERROR: {self.message}"
 
-@dataclass(slots=True)
-class Environment:
-    store: dict[str, Object] = field(default_factory=dict)
-    outer: Optional['Environment'] = None
 
-    def get(self, name: str) -> Object | None:
-        if name in self.store:
-            return self.store[name]
-
-        if self.outer:
-            return self.outer.get(name)
-
-        return None
-
-    def set(self, name: str, value: Object) -> Object:
-        self.store[name] = value
-        return value
 
 
 @dataclass(slots=True, frozen=True)
@@ -151,6 +156,29 @@ class Function(Object):
         out: list[str] = []
 
         out.append('fn')
+        out.append('(')
+        out.append(', '.join(str(p) for p in self.parameters))
+        out.append(') ')
+        out.append("{\n")
+        if self.body is not None:
+            out.append(str(self.body))
+        out.append("\n}")
+
+        return ''.join(out)
+
+@dataclass(slots=True, frozen=True)
+class Macro(Object):
+    parameters: Sequence[Identifier]
+    body: BlockStatement | None
+    env: Environment
+
+    def type(self) -> ObjectType:
+        return ObjectType.MACRO
+
+    def inspect(self) -> str:
+        out: list[str] = []
+
+        out.append('macro')
         out.append('(')
         out.append(', '.join(str(p) for p in self.parameters))
         out.append(') ')
