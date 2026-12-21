@@ -35,6 +35,8 @@ from tests.helper import (
     new_infix,
     new_ident,
     new_int,
+    new_str,
+    new_bool,
 )
 
 def eval_src(source: str) -> Object:
@@ -465,7 +467,7 @@ let two = "two";
                 )
             ),
             (
-                'quote(unquqote(4 + 4))',
+                'quote(unquote(4 + 4))',
                 Quote(
                     node=new_int(8)
                 )
@@ -487,6 +489,40 @@ let two = "two";
                         op="+",
                         left=new_int(8),
                         right=new_int(8)
+                    )
+                )
+            ),
+            (
+                'let foobar = 8; quote(foobar)',
+                Quote(
+                    node=new_ident("foobar")
+                )
+            ),
+            (
+                'let foobar = 8; quote(unquote(foobar))',
+                Quote(
+                    node=new_int(8)
+                )
+            ),
+            (
+                'quote(unquote(true))',
+                Quote(
+                    node=new_bool(True)
+                )
+            ),
+            (
+                'quote(unquote(true == false))',
+                Quote(
+                    node=new_bool(False)
+                )
+            ),
+            (
+                'quote(unquote(quote(4 + 4)))',
+                Quote(
+                    node=new_infix(
+                        op="+",
+                        left=new_int(4),
+                        right=new_int(4),
                     )
                 )
             )

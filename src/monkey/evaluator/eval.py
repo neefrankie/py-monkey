@@ -1,5 +1,9 @@
 from typing import Sequence
 
+from monkey.token import (
+    TokenType,
+    Token,
+)
 from monkey.ast import (
     Node,
     Statement,
@@ -21,6 +25,7 @@ from monkey.ast import (
     ArrayLiteral,
     IndexExpression,
     HashLiteral,
+    modify,
 )
 from monkey.object import (
     Object,
@@ -49,9 +54,54 @@ from .const import (
 from .builtin import (
     BUILTINS,
 )
-from .quote_unquote import (
-    quote,
-)
+
+
+def quote(node: Node, env: Environment) -> Object:
+    node = eval_unquote_calls(node, env)
+    return Quote(node)
+
+
+def convert_object_to_ast_node(obj: Object) -> Node:
+    match obj:
+        case Integer(value=value):
+            t = Token(
+                type=TokenType.INT,
+                literal=str(value)
+            )
+            return IntegerLiteral(token=t, value=value)
+
+        case Boolean(value=value):
+            t = (
+                Token(TokenType.TRUE, literal="true") 
+                if value 
+                else Token(TokenType.FALSE, literal="false")
+            )
+            return BooleanNode(token=t, value=value)
+
+        case Quote(node=node):
+            return node
+
+        case _:
+            raise Exception(f"{obj} is not a valid object")
+
+def eval_unquote_calls(quoted: Node, env: Environment) -> Node:
+    def modifier(node: Node) -> Node:
+        match node:
+            case CallExpression(function=function, arguments=arguments):
+                if function.token_literal() != "unquote":
+                    return node
+
+                if len(arguments) != 1:
+                    return node
+
+                unquotted = eval(arguments[0], env)
+
+                return convert_object_to_ast_node(unquotted)
+
+            case _:
+                return node
+            
+    return modify(quoted, modifier)
 
 def eval(node: Node | None, env: Environment) -> Object:
     match node:
@@ -134,7 +184,7 @@ def eval(node: Node | None, env: Environment) -> Object:
             arguments=arguments
         ):
             if function.token_literal() == "quote":
-                return quote(node.arguments[0])
+                return quote(node.arguments[0], env)
             
             fn = eval(function, env)
             if is_error(fn):
