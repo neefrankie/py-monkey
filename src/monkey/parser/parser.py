@@ -536,13 +536,7 @@ class Parser:
         return args
 
 
-    
-        
-
-
-
-
-
-
-        
-
+def parse(source: str) -> Program:
+    lexer = Lexer(source)
+    parser = Parser(lexer)
+    return parser.parse_program()
