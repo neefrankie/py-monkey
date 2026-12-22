@@ -1,30 +1,9 @@
-from dataclasses import dataclass
-from enum import IntEnum
 import struct
 
-
-Instruction = bytes
-
-class OpCode(IntEnum):
-    CONSTANT = 0
-
-@dataclass(slots=True)
-class Definition:
-    name: str
-    operand_widths: list[int] # the number of bytes each operand takes up.
-
-def lookup(op: OpCode) -> Definition | None:
-    match op:
-        case OpCode.CONSTANT:
-            # OpConstant's only operand is two bytes wide, which makes it an
-            # unit6 and limits its maximum value to 65535.
-            return Definition('OpConstant', [2])
-
-        case _:
-            return None
+from .op import OpCode, DEFINITIONS
 
 def make(op: OpCode, operands: list[int]) -> bytes:
-    definition = lookup(op)
+    definition = DEFINITIONS.get(op, None)
     if definition is None:
         return b''
 
@@ -38,6 +17,8 @@ def make(op: OpCode, operands: list[int]) -> bytes:
         width = definition.operand_widths[i]
         match width:
             case 2:
+                # > for big endian
+                # H for unsigned short, 2 bytes or 16 bits
                 struct.pack_into('>H', instruction, offset, o)
 
         offset += width
