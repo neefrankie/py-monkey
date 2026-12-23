@@ -1,6 +1,7 @@
 from monkey.object import (
     Object,
     Integer,
+    Boolean,
 )
 from monkey.code import (
     Instructions,
@@ -12,6 +13,8 @@ from monkey.compiler import (
 )
 
 STACK_SIZE = 2048
+TRUE = Boolean(True)
+FALSE = Boolean(False)
 
 class VMError(Exception):
     pass
@@ -69,6 +72,12 @@ class VM:
                     | OpCode.DIV
                 ):
                     self.execute_binary_operation(op)
+
+                case OpCode.TRUE:
+                    self.push(TRUE)
+
+                case OpCode.FALSE:
+                    self.push(FALSE)
 
                 case OpCode.POP:
                     self.pop()   

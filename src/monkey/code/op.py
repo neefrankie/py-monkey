@@ -9,6 +9,8 @@ class OpCode(IntEnum):
     SUB = 3
     MUL = 4
     DIV = 5
+    TRUE = 6
+    FALSE = 7
 
 @dataclass(slots=True)
 class Definition:
@@ -22,6 +24,8 @@ DEFINITIONS = {
     OpCode.SUB: Definition('OpSub', []),
     OpCode.MUL: Definition('OpMul', []),
     OpCode.DIV: Definition('OpDiv', []),
+    OpCode.TRUE: Definition('OpTrue', []),
+    OpCode.FALSE: Definition('OpFalse', []),
 }
 
 def lookup(op: OpCode) -> Definition:

@@ -1,5 +1,4 @@
 from dataclasses import dataclass
-from typing import Sequence
 
 from monkey.ast import (
     Node,
@@ -7,6 +6,7 @@ from monkey.ast import (
     ExpressionStatement,
     InfixExpression,
     IntegerLiteral,
+    BooleanNode,
 )
 from monkey.object import (
     Object,
@@ -73,6 +73,13 @@ class Compiler:
                     OpCode.CONSTANT, 
                     [self.add_constant(integer)]
                 )
+
+            case BooleanNode(value=value):
+                if value:
+                    self.emit(OpCode.TRUE, [])
+                else:
+                    self.emit(OpCode.FALSE, [])
+
 
     def bytecode(self) -> Bytecode:
         return Bytecode(
