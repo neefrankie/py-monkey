@@ -37,6 +37,10 @@ class UnknownIntOperatorError(VMError):
     def __init__(self, operator: str) -> None:
         super().__init__(f"unknown integer operator: {operator}")
 
+class UnknownOperatorError(VMError):
+    def __init__(self, operator: str, left_type: str, right_type: str) -> None:
+        super().__init__(f"unknown operator: {operator} ({left_type} {right_type})")
+
 class VM:
 
     def __init__(self, bytecode: Bytecode):
@@ -54,7 +58,9 @@ class VM:
         """
         Raises:
             StackOverflowError: if the stack overflows
-
+            StackUnderflowError: if the stack underflows
+            UnsupportedBinaryTypeError
+            UnknownIntOperatorError
         """
         ip = 0
         while ip < len(self.instructions):
@@ -73,6 +79,13 @@ class VM:
                 ):
                     self.execute_binary_operation(op)
 
+                case (
+                    OpCode.EQUAL
+                    | OpCode.NOT_EQUAL
+                    | OpCode.GREATER_THAN
+                ):
+                    self.execute_comparison(op)
+
                 case OpCode.TRUE:
                     self.push(TRUE)
 
@@ -83,6 +96,36 @@ class VM:
                     self.pop()   
 
             ip += 1
+
+    def execute_comparison(self, op: OpCode):
+        right = self.pop()
+        left = self.pop()
+
+        match (left, right):
+            case (Integer(l), Integer(r)):
+                self.execute_integer_comparison(op, l, r)
+                return
+
+            case _:
+                match op:
+                    case OpCode.EQUAL:
+                        self.push(native_bool_to_boolean_object(left == right))
+                    case OpCode.NOT_EQUAL:
+                        self.push(native_bool_to_boolean_object(left != right))
+                    case _:
+                        raise UnknownOperatorError(op.name, left.type(), right.type())
+
+    def execute_integer_comparison(self, op: OpCode, left: int, right: int):
+        match op:
+            case OpCode.EQUAL:
+                self.push(native_bool_to_boolean_object(left == right))
+            case OpCode.NOT_EQUAL:
+                self.push(native_bool_to_boolean_object(left != right))
+            case OpCode.GREATER_THAN:
+                self.push(native_bool_to_boolean_object(left > right))
+            case _:
+                raise UnknownIntOperatorError(op.name)
+
 
     def execute_binary_operation(self, op: OpCode):
         right = self.pop()
@@ -133,3 +176,9 @@ class VM:
 
     def last_popped_elem(self) -> Object | None:
         return self.stack[self.sp]
+
+def native_bool_to_boolean_object(input: bool) -> Boolean:
+    if input:
+        return TRUE
+    else:
+        return FALSE

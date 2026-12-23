@@ -11,6 +11,9 @@ class OpCode(IntEnum):
     DIV = 5
     TRUE = 6
     FALSE = 7
+    EQUAL = 8
+    NOT_EQUAL = 9
+    GREATER_THAN = 10
 
 @dataclass(slots=True)
 class Definition:
@@ -26,6 +29,9 @@ DEFINITIONS = {
     OpCode.DIV: Definition('OpDiv', []),
     OpCode.TRUE: Definition('OpTrue', []),
     OpCode.FALSE: Definition('OpFalse', []),
+    OpCode.EQUAL: Definition('OpEqual', []),
+    OpCode.NOT_EQUAL: Definition('OpNotEqual', []),
+    OpCode.GREATER_THAN: Definition('OpGreaterThan', []),
 }
 
 def lookup(op: OpCode) -> Definition:

@@ -52,7 +52,17 @@ class Compiler:
                     self.compile(expression)
                     self.emit(OpCode.POP, [])
 
-            case InfixExpression(left=left, operator=operator, right=right):
+            case InfixExpression(
+                left=left,
+                operator=operator,
+                right=right
+            ):
+                if operator == '<':
+                    self.compile(right)
+                    self.compile(left)
+                    self.emit(OpCode.GREATER_THAN, [])
+                    return
+                
                 self.compile(left)
                 self.compile(right)
                 match operator:
@@ -64,6 +74,12 @@ class Compiler:
                         self.emit(OpCode.MUL, [])
                     case '/':
                         self.emit(OpCode.DIV, [])
+                    case '>':
+                        self.emit(OpCode.GREATER_THAN, [])
+                    case '==':
+                        self.emit(OpCode.EQUAL, [])
+                    case '!=':
+                        self.emit(OpCode.NOT_EQUAL, [])
                     case _:
                         raise UnknownOperatorError(operator)
 
