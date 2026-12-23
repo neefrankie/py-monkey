@@ -13,7 +13,7 @@ from monkey.code import (
     Instructions,
 )
 from monkey.compiler import (
-    ByteCode,
+    Bytecode,
     Compiler,
 )
 
@@ -24,7 +24,7 @@ class TestCompiler(unittest.TestCase):
         cases = [
             (
                 "1 + 2",
-                ByteCode(
+                Bytecode(
                     instructions=Instructions(
                         # Index,
                         make(OpCode.CONSTANT, [0])
