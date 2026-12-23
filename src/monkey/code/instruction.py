@@ -48,6 +48,8 @@ class Instructions(bytes):
             return f"ERROR: operand len {len(operands)} does not match defined {operand_count}\n"
 
         match operand_count:
+            case 0:
+                return defn.name
             case 1:
                 return f"{defn.name} {operands[0]}"
 
