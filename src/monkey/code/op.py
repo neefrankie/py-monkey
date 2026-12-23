@@ -14,6 +14,8 @@ class OpCode(IntEnum):
     EQUAL = 8
     NOT_EQUAL = 9
     GREATER_THAN = 10
+    MINUS = 11
+    BANG = 12
 
 @dataclass(slots=True)
 class Definition:
@@ -32,6 +34,7 @@ DEFINITIONS = {
     OpCode.EQUAL: Definition('OpEqual', []),
     OpCode.NOT_EQUAL: Definition('OpNotEqual', []),
     OpCode.GREATER_THAN: Definition('OpGreaterThan', []),
+    OpCode.MINUS: Definition('OpMinus', []),
 }
 
 def lookup(op: OpCode) -> Definition:

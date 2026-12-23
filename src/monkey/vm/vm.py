@@ -33,6 +33,10 @@ class UnsupportedBinaryTypeError(VMError):
     def __init__(self, left: str, right: str) -> None:
         super().__init__(f"unsupported types for binary operation: {left} {right}")
 
+class UnsupportedUnaryTypeError(VMError):
+    def __init__(self, operator: str) -> None:
+        super().__init__(f"unsupported type for unary operation: {operator}")
+
 class UnknownIntOperatorError(VMError):
     def __init__(self, operator: str) -> None:
         super().__init__(f"unknown integer operator: {operator}")
@@ -86,6 +90,12 @@ class VM:
                 ):
                     self.execute_comparison(op)
 
+                case OpCode.BANG:
+                    self.execute_bang_operator()
+
+                case OpCode.MINUS:
+                    self.execute_minus_operator()
+
                 case OpCode.TRUE:
                     self.push(TRUE)
 
@@ -96,6 +106,25 @@ class VM:
                     self.pop()   
 
             ip += 1
+
+    def execute_bang_operator(self):
+        operand = self.pop()
+
+        if operand == TRUE:
+            self.push(FALSE)
+        elif operand == FALSE:
+            self.push(TRUE)
+        else:
+            self.push(FALSE)
+
+    def execute_minus_operator(self):
+        operand = self.pop()
+
+        match operand:
+            case Integer(value=value):
+                self.push(Integer(-value))
+            case _:
+                raise UnsupportedUnaryTypeError(operand.type())
 
     def execute_comparison(self, op: OpCode):
         right = self.pop()

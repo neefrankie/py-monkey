@@ -6,7 +6,8 @@ from monkey.ast import (
     ExpressionStatement,
     InfixExpression,
     IntegerLiteral,
-    BooleanNode,
+    BooleanLiteral,
+    PrefixExpression,
 )
 from monkey.object import (
     Object,
@@ -52,6 +53,20 @@ class Compiler:
                     self.compile(expression)
                     self.emit(OpCode.POP, [])
 
+            case PrefixExpression(
+                operator=operator,
+                right=right
+            ):
+                self.compile(right)
+
+                match operator:
+                    case '!':
+                        self.emit(OpCode.BANG, [])
+                    case '-':
+                        self.emit(OpCode.MINUS, [])
+                    case _:
+                        raise UnknownOperatorError(operator)
+
             case InfixExpression(
                 left=left,
                 operator=operator,
@@ -90,7 +105,7 @@ class Compiler:
                     [self.add_constant(integer)]
                 )
 
-            case BooleanNode(value=value):
+            case BooleanLiteral(value=value):
                 if value:
                     self.emit(OpCode.TRUE, [])
                 else:
