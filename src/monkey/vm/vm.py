@@ -26,6 +26,14 @@ class StackUnderflowError(VMError):
     def __init__(self) -> None:
         super().__init__("stack underflow")
 
+class UnsupportedBinaryTypeError(VMError):
+    def __init__(self, left: str, right: str) -> None:
+        super().__init__(f"unsupported types for binary operation: {left} {right}")
+
+class UnknownIntOperatorError(VMError):
+    def __init__(self, operator: str) -> None:
+        super().__init__(f"unknown integer operator: {operator}")
+
 class VM:
 
     def __init__(self, bytecode: Bytecode):
@@ -54,16 +62,46 @@ class VM:
                     const_idx = read_uint16(self.instructions, ip + 1)
                     ip += 2
                     self.push(self.constants[const_idx])
-                case OpCode.ADD:
-                    right = self.pop()
-                    left = self.pop()
-                    match (left, right):
-                        case (Integer(l), Integer(r)):
-                            self.push(Integer(l + r))
-                        
-                        
+                case (
+                    OpCode.ADD
+                    | OpCode.SUB
+                    | OpCode.MUL
+                    | OpCode.DIV
+                ):
+                    self.execute_binary_operation(op)
+
+                case OpCode.POP:
+                    self.pop()   
 
             ip += 1
+
+    def execute_binary_operation(self, op: OpCode):
+        right = self.pop()
+        left = self.pop()
+
+        match (left, right):
+            case (Integer(l), Integer(r)):
+                self.execute_binary_integer_operation(op, l, r)
+
+            case _:
+                raise UnsupportedBinaryTypeError(left.type(), right.type())
+
+    def execute_binary_integer_operation(self, op: OpCode, left: int, right: int):
+        match op:
+            case OpCode.ADD:
+                self.push(Integer(left + right))
+
+            case OpCode.SUB:
+                self.push(Integer(left - right))
+
+            case OpCode.MUL:
+                self.push(Integer(left * right))
+
+            case OpCode.DIV:
+                self.push(Integer(int(left / right)))
+
+            case _:
+                raise UnknownIntOperatorError(op.name)
 
     def push(self, o: Object):
         if self.sp >= STACK_SIZE:
@@ -78,8 +116,11 @@ class VM:
 
         self.sp -= 1
         obj = self.stack[self.sp]
-        self.stack[self.sp] = None
+        # self.stack[self.sp] = None
 
         assert obj is not None
         
         return obj
+
+    def last_popped_elem(self) -> Object | None:
+        return self.stack[self.sp]

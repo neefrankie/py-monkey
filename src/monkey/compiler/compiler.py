@@ -40,7 +40,7 @@ class Compiler:
     def compile(self, node: Node):
         """
         Raises:
-            UnknownOperatorError
+            UnknownOperatorError: for InfixExpression
         """
         match node:
             case Program(statements=statements):
@@ -50,6 +50,7 @@ class Compiler:
             case ExpressionStatement(expression=expression):
                 if expression:
                     self.compile(expression)
+                    self.emit(OpCode.POP, [])
 
             case InfixExpression(left=left, operator=operator, right=right):
                 self.compile(left)
@@ -57,6 +58,12 @@ class Compiler:
                 match operator:
                     case '+':
                         self.emit(OpCode.ADD, [])
+                    case '-':
+                        self.emit(OpCode.SUB, [])
+                    case '*':
+                        self.emit(OpCode.MUL, [])
+                    case '/':
+                        self.emit(OpCode.DIV, [])
                     case _:
                         raise UnknownOperatorError(operator)
 

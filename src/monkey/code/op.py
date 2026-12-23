@@ -5,6 +5,10 @@ from enum import IntEnum
 class OpCode(IntEnum):
     CONSTANT = 0
     ADD = 1
+    POP = 2
+    SUB = 3
+    MUL = 4
+    DIV = 5
 
 @dataclass(slots=True)
 class Definition:
@@ -14,6 +18,10 @@ class Definition:
 DEFINITIONS = {
     OpCode.CONSTANT: Definition('OpConstant', [2]),
     OpCode.ADD: Definition('OpAdd', []),
+    OpCode.POP: Definition('OpPop', []),
+    OpCode.SUB: Definition('OpSub', []),
+    OpCode.MUL: Definition('OpMul', []),
+    OpCode.DIV: Definition('OpDiv', []),
 }
 
 def lookup(op: OpCode) -> Definition:
