@@ -18,10 +18,18 @@ from monkey.code import (
     make,
 )
 
+class CompileError(Exception):
+    pass
+
+class UnknownOperatorError(CompileError):
+    def __init__(self, op: str) -> None:
+        self.operator = op
+        super().__init__(f"unknown operator: {op}")
+
 @dataclass(slots=True)
-class ByteCode:
+class Bytecode:
     instructions: Instructions
-    constants: Sequence[Object]
+    constants: list[Object]
 
 class Compiler:
 
@@ -30,6 +38,10 @@ class Compiler:
         self.constants: list[Object] = []
 
     def compile(self, node: Node):
+        """
+        Raises:
+            UnknownOperatorError
+        """
         match node:
             case Program(statements=statements):
                 for s in statements:
@@ -39,9 +51,14 @@ class Compiler:
                 if expression:
                     self.compile(expression)
 
-            case InfixExpression(left=left, right=right):
+            case InfixExpression(left=left, operator=operator, right=right):
                 self.compile(left)
                 self.compile(right)
+                match operator:
+                    case '+':
+                        self.emit(OpCode.ADD, [])
+                    case _:
+                        raise UnknownOperatorError(operator)
 
             case IntegerLiteral(value=value):
                 integer = Integer(value=value)
@@ -50,8 +67,8 @@ class Compiler:
                     [self.add_constant(integer)]
                 )
 
-    def bytecode(self) -> ByteCode:
-        return ByteCode(
+    def bytecode(self) -> Bytecode:
+        return Bytecode(
             Instructions(self.instructions), 
             self.constants
         )
