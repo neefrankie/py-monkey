@@ -29,7 +29,7 @@ class IntegerLiteral(Expression):
         return str(self.value)
 
 @dataclass(slots=True)
-class StringNode(Expression):
+class StringLiteral(Expression):
     token: Token
     value: str
 
@@ -40,7 +40,7 @@ class StringNode(Expression):
         return self.value
 
 @dataclass(slots=True)
-class BooleanNode(Expression):
+class BooleanLiteral(Expression):
     # true;
     # false;
     # let foobar = true;

@@ -8,10 +8,10 @@ from .base import (
 from .expression import (
     Identifier,
     IntegerLiteral,
-    StringNode,
+    StringLiteral,
     PrefixExpression,
     InfixExpression,
-    BooleanNode,
+    BooleanLiteral,
     IfExpression,
     FunctionLiteral,
     CallExpression,

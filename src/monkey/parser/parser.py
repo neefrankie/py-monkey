@@ -11,10 +11,10 @@ from monkey.ast import (
     ExpressionStatement,
     Identifier,
     IntegerLiteral,
-    StringNode,
+    StringLiteral,
     PrefixExpression,
     InfixExpression,
-    BooleanNode,
+    BooleanLiteral,
     IfExpression,
     BlockStatement,
     FunctionLiteral,
@@ -186,12 +186,12 @@ class Parser:
                     value=val,
                 )
             case TokenType.STRING:
-                return StringNode(
+                return StringLiteral(
                     token=current_token,
                     value=current_token.literal,
                 )
             case TokenType.TRUE | TokenType.FALSE:
-                return BooleanNode(
+                return BooleanLiteral(
                     token=current_token,
                     value=self.current_token_is(TokenType.TRUE),
                 )

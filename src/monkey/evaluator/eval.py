@@ -14,8 +14,8 @@ from monkey.ast import (
     ExpressionStatement,
     BlockStatement,
     IntegerLiteral,
-    StringNode,
-    BooleanNode,
+    StringLiteral,
+    BooleanLiteral,
     PrefixExpression,
     InfixExpression,
     IfExpression,
@@ -86,10 +86,10 @@ def eval(node: Node | None, env: Environment) -> Object:
         case IntegerLiteral(value=value):
             return Integer(value)
 
-        case StringNode(value=value):
+        case StringLiteral(value=value):
             return String(value)
 
-        case BooleanNode(value=value):
+        case BooleanLiteral(value=value):
             if value:
                 return TRUE
             else:
@@ -426,7 +426,7 @@ def convert_object_to_ast_node(obj: Object) -> Node:
                 if value 
                 else Token(TokenType.FALSE, literal="false")
             )
-            return BooleanNode(token=t, value=value)
+            return BooleanLiteral(token=t, value=value)
 
         case Quote(node=node):
             return node

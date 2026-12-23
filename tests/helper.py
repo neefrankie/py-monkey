@@ -9,11 +9,11 @@ from monkey.ast import (
     ExpressionStatement,
     Identifier,
     IntegerLiteral,
-    StringNode,
+    StringLiteral,
     ReturnStatement,
     PrefixExpression,
     InfixExpression,
-    BooleanNode,
+    BooleanLiteral,
     IfExpression,
     BlockStatement,
     FunctionLiteral,
@@ -105,8 +105,8 @@ def new_int(value: int) -> IntegerLiteral:
         value=value,
     )
 
-def new_str(value: str) -> StringNode:
-    return StringNode(
+def new_str(value: str) -> StringLiteral:
+    return StringLiteral(
         token=Token(TokenType.STRING, value),
         value=value,
     )
@@ -124,14 +124,14 @@ def new_ident(value: str):
         value=value,
     )
 
-def new_bool(value: bool) -> BooleanNode:
+def new_bool(value: bool) -> BooleanLiteral:
     if value:
-        return BooleanNode(
+        return BooleanLiteral(
             token=Token(TokenType.TRUE, "true"),
             value=True
         )
 
-    return BooleanNode(
+    return BooleanLiteral(
         token=Token(TokenType.FALSE, "false"),
         value=False
     )
