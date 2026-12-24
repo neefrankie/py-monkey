@@ -36,6 +36,7 @@ DEFINITIONS = {
     OpCode.EQUAL: Definition('OpEqual', []),
     OpCode.NOT_EQUAL: Definition('OpNotEqual', []),
     OpCode.GREATER_THAN: Definition('OpGreaterThan', []),
+    OpCode.BANG: Definition('OpBang', []),
     OpCode.MINUS: Definition('OpMinus', []),
     OpCode.JUMP_NOT_TRUTHY: Definition('OpJumpNotTruthy', [2]),
 }
