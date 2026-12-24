@@ -9,11 +9,14 @@ from monkey.code import (
 class TestByteCode(unittest.TestCase):
     def test_make(self):
         cases = [
-            (OpCode.CONSTANT, [65534], bytes([OpCode.CONSTANT, 255, 254]))
+            (
+                (OpCode.CONSTANT, [65534]),
+                bytes([OpCode.CONSTANT, 255, 254])
+            )
         ]
 
-        for op, operands, expected in cases:
-            instruction = make(op, operands)
+        for args, expected in cases:
+            instruction = make(op=args[0], operands=args[1])
 
             self.assertEqual(instruction, expected)
 
