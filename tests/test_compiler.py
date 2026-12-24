@@ -27,8 +27,9 @@ class TestCompiler(unittest.TestCase):
                 Bytecode(
                     instructions=Instructions(
                         # Index,
-                        make(OpCode.CONSTANT, [0])
-                        + make(OpCode.CONSTANT, [1])
+                        make(OpCode.CONSTANT, 0) # 3 bytes
+                        + make(OpCode.CONSTANT, 1) # 3 bytes
+                        + make(OpCode.ADD)
                     ),
                     constants=[
                         Integer(1),
@@ -47,19 +48,29 @@ class TestCompiler(unittest.TestCase):
 
             self.assertEqual(
                 len(actual.instructions),
-                len(expected.instructions)
+                len(expected.instructions),
+                f"wrong instructions length.\ngot={actual.instructions}.\nwant={expected.instructions}"
             )
 
-            for i, ins in enumerate(actual.instructions):
+            for i, ins in enumerate(expected.instructions):
                 self.assertEqual(
+                    actual.instructions[i],
                     ins,
-                    expected.instructions[i]
+                    f"wrong instruction at {i}.\ngot={actual.instructions}.\nwant={expected.instructions}"
                 )
 
             self.assertEqual(
                 len(actual.constants),
-                len(expected.constants)
+                len(expected.constants),
+                f"wrong constants length.\ngot={len(actual.constants)}.\nwant={len(expected.constants)}"
             )
+
+            for i, constant in enumerate(expected.constants):
+                self.assertEqual(
+                    actual.constants[i],
+                    constant,
+                    f"wrong constant at {i}.\ngot={actual.constants[i]}.\nwant={constant}"
+                )
 
 
 

@@ -12,25 +12,34 @@ class TestByteCode(unittest.TestCase):
             (
                 (OpCode.CONSTANT, [65534]),
                 bytes([OpCode.CONSTANT, 255, 254])
+            ),
+            (
+                (OpCode.ADD, []),
+                bytes([OpCode.ADD])
             )
         ]
 
         for args, expected in cases:
-            instruction = make(op=args[0], operands=args[1])
+            instruction = make(args[0], *args[1])
 
             self.assertEqual(instruction, expected)
 
     def test_instructions_string(self):
+        cases = [
+            (
 
-        expected = "0000 OpConstant 1\n0003 OpConstant 2\n0006 OpConstant 65535\n"
+                make(OpCode.CONSTANT, 1) + make(OpCode.CONSTANT, 2) + make(OpCode.CONSTANT, 65535),
+                "0000 OpConstant 1\n0003 OpConstant 2\n0006 OpConstant 65535\n"
+            ),
+            (
+                make(OpCode.ADD) + make(OpCode.CONSTANT, 2) + make(OpCode.CONSTANT, 65535),
+                "0000 OpAdd\n0001 OpConstant 2\n0004 OpConstant 65535\n"
+            ),
+        ]
 
-        actual = Instructions(
-            make(OpCode.CONSTANT, [1]) 
-            + make(OpCode.CONSTANT, [2]) 
-            + make(OpCode.CONSTANT, [65535])
-        )
+        for ins, expected in cases:
+            self.assertEqual(str(Instructions(ins)), expected)
 
-        self.assertEqual(str(actual), expected)
 
 if __name__ == '__main__':
     unittest.main()
