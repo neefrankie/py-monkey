@@ -60,7 +60,7 @@ def read_operands(defn: Definition, ins: bytes) -> tuple[list[int], int]:
 def read_uint16(ins: bytes, offset: int) -> int:
     return struct.unpack_from('>H', ins, offset)[0]
 
-def make(op: OpCode, operands: list[int]) -> bytes:
+def make(op: OpCode, *operands: int) -> bytes:
     """
     Make an instruction.
     The format of an instruction is:
