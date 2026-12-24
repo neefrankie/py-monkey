@@ -16,11 +16,13 @@ class OpCode(IntEnum):
     GREATER_THAN = 10
     MINUS = 11
     BANG = 12
+    JUMP_NOT_TRUTHY = 13
+    JUMP = 14
 
 @dataclass(slots=True)
 class Definition:
     name: str
-    operand_widths: list[int] # the number of bytes each operand takes up.
+    operand_widths: list[int] # byte each operand's index takes up.
 
 DEFINITIONS = {
     OpCode.CONSTANT: Definition('OpConstant', [2]),
@@ -35,6 +37,7 @@ DEFINITIONS = {
     OpCode.NOT_EQUAL: Definition('OpNotEqual', []),
     OpCode.GREATER_THAN: Definition('OpGreaterThan', []),
     OpCode.MINUS: Definition('OpMinus', []),
+    OpCode.JUMP_NOT_TRUTHY: Definition('OpJumpNotTruthy', [2]),
 }
 
 def lookup(op: OpCode) -> Definition:
