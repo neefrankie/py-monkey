@@ -1,3 +1,4 @@
+from typing import NamedTuple
 import unittest
 
 
@@ -7,6 +8,7 @@ from monkey.parser import (
 from monkey.object import (
     Object,
     Integer,
+    Boolean,
 )
 from monkey.code import (
     make,
@@ -21,6 +23,10 @@ from monkey.compiler import (
 from monkey.vm import (
     VM,
 )
+
+class TestCase(NamedTuple):
+    source: str
+    expected: Object
 
 class TestVM(unittest.TestCase):
 
@@ -38,20 +44,219 @@ class TestVM(unittest.TestCase):
                 "1 + 2",
                 Integer(3)
             ), 
+            (
+                "1 - 2",
+                Integer(-1)
+            ), 
+            (
+                "1 * 2",
+                Integer(2)
+            ), 
+            (
+                "4 / 2",
+                Integer(2)
+            ), 
+            (
+                "50 / 2 * 2 + 10 - 5",
+                Integer(55)
+            ), 
+            (
+                "2 * 2 * 2 * 2 * 2",
+                Integer(32)
+            ), 
+            (
+                "5 * 2 + 10",
+                Integer(20)
+            ), 
+            (
+                "5 + 2 * 10",
+                Integer(25)
+            ), 
+            (
+                "5 * (2 + 10)",
+                Integer(60)
+            ),
+            (
+                "true",
+                Boolean(True)
+            ),
+            (
+                "false",
+                Boolean(False)
+            ),
+            (
+                "1 < 2",
+                Boolean(True)
+            ),
+            (
+                "1 > 2",
+                Boolean(False)
+            ),
+            (
+                "1 < 1",
+                Boolean(False)
+            ),
+            (
+                "1 > 2",
+                Boolean(False)
+            ),
+            (
+                "1 == 1",
+                Boolean(True)
+            ),
+            (
+                "1 != 1",
+                Boolean(False)
+            ),
+            (
+                "1 == 2",
+                Boolean(False)
+            ),
+            (
+                "1 != 2",
+                Boolean(True)
+            ),
+            (
+                "true == true",
+                Boolean(True)
+            ),
+            (
+                "false == false",
+                Boolean(True)
+            ),
+            (
+                "true == false",
+                Boolean(False)
+            ),
+            (
+                "true != false",
+                Boolean(True)
+            ),
+            (
+                "false != true",
+                Boolean(True)
+            ),
+            (
+                "(1 < 2) == true",
+                Boolean(True)
+            ),
+            (
+                "(1 < 2) == false",
+                Boolean(False)
+            ),
+            (
+                "(1 > 2) == true",
+                Boolean(False)
+            ),
+            (
+                "(1 > 2) == false",
+                Boolean(True)
+            ),
+            (
+                "-5",
+                Integer(-5),
+            ),
+            (
+                "-10",
+                Integer(-10),
+            ),
+            (
+                "-50 + 100 + -50",
+                Integer(0),
+            ),
+            (
+                "(5 + 10 * 2 + 15 / 3) * 2 + -10",
+                Integer(50),
+            ),
+            (
+                "!true",
+                Boolean(False),
+            ),
+            (
+                "!false",
+                Boolean(True),
+            ),
+            (
+                "!5",
+                Boolean(False),
+            ),
+            (
+                "!!true",
+                Boolean(True),
+            ),
+            (
+                "!!false",
+                Boolean(False),
+            ),
+            (
+                "!!5",
+                Boolean(True),
+            ),
+            
         ]
 
         for source, expected in cases:
-            program = parse(source)
+            with self.subTest(source):
+                program = parse(source)
 
-            comp = Compiler()
-            comp.compile(program)
+                comp = Compiler()
+                comp.compile(program)
 
-            vm = VM(comp.bytecode())
-            vm.run()
+                vm = VM(comp.bytecode())
+                vm.run()
 
-            stack_elem = vm.stack_top()
-            self.assertEqual(stack_elem, expected)
-            
+                self.assertEqual(vm.last_popped_elem, expected)
+
+    def run_vm_tests(self, cases: list[TestCase]):
+        for source, expected in cases:
+            with self.subTest(source):
+                program = parse(source)
+
+                comp = Compiler()
+                comp.compile(program)
+
+                vm = VM(comp.bytecode())
+                vm.run()
+
+                self.assertEqual(vm.last_popped_elem, expected)
+
+    def test_conditionals(self):
+        cases = [
+            TestCase(
+                "if (true) { 10 }",
+                Integer(10)
+            ),
+            TestCase(
+                "if (true) { 10 } else { 20 }",
+                Integer(10)
+            ),
+            TestCase(
+                "if (false) { 10 } else { 20 }",
+                Integer(20)
+            ),
+            TestCase(
+                "if (1) { 10 }",
+                Integer(10)
+            ),
+            TestCase(
+                "if (1 < 2) { 10 }",
+                Integer(10)
+            ),
+            TestCase(
+                "if (1 < 2) { 10 } else { 20 }",
+                Integer(10)
+            ),
+            TestCase(
+                "if (1 > 2) { 10 } else { 20 }",
+                Integer(20)
+            ),
+        ]
+
+        self.run_vm_tests(cases)
+
+
+
+                
 
 
 if __name__ == "__main__":

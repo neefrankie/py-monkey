@@ -11,15 +11,15 @@ from monkey.code import (
     make,
     OpCode,
     Instructions,
+    lookup,
 )
 from monkey.compiler import (
     Bytecode,
     Compiler,
 )
 
-
-
 class TestCompiler(unittest.TestCase):
+
     def test_integer_arithmetic(self):
         cases = [
             (
@@ -30,47 +30,299 @@ class TestCompiler(unittest.TestCase):
                         make(OpCode.CONSTANT, 0) # 3 bytes
                         + make(OpCode.CONSTANT, 1) # 3 bytes
                         + make(OpCode.ADD)
+                        + make(OpCode.POP),
                     ),
                     constants=[
                         Integer(1),
                         Integer(2)
                     ]
                 )
+            ),
+            (
+                "1; 2",
+                Bytecode(
+                    instructions=Instructions(
+                        make(OpCode.CONSTANT, 0)
+                        + make(OpCode.POP)
+                        + make(OpCode.CONSTANT, 1)
+                        + make(OpCode.POP),
+                    ),
+                    constants=[
+                        Integer(1),
+                        Integer(2)
+                    ]
+                ),
+            ),
+            (
+                "1 - 2",
+                Bytecode(
+                    instructions=Instructions(
+                        make(OpCode.CONSTANT, 0)
+                        + make(OpCode.CONSTANT, 1)
+                        + make(OpCode.SUB)
+                        + make(OpCode.POP),
+                    ),
+                    constants=[
+                        Integer(1),
+                        Integer(2)
+                    ]
+                ),
+            ),
+            (
+                "1 * 2",
+                Bytecode(
+                    instructions=Instructions(
+                        make(OpCode.CONSTANT, 0)
+                        + make(OpCode.CONSTANT, 1)
+                        + make(OpCode.MUL)
+                        + make(OpCode.POP),
+                    ),
+                    constants=[
+                        Integer(1),
+                        Integer(2)
+                    ]
+                ),
+            ),
+            (
+                "1 / 2",
+                Bytecode(
+                    instructions=Instructions(
+                        make(OpCode.CONSTANT, 0)
+                        + make(OpCode.CONSTANT, 1)
+                        + make(OpCode.DIV)
+                        + make(OpCode.POP),
+                    ),
+                    constants=[
+                        Integer(1),
+                        Integer(2)
+                    ]
+                ),
+            ),
+            (
+                "true",
+                Bytecode(
+                    instructions=Instructions(
+                        make(OpCode.TRUE)
+                        + make(OpCode.POP),
+                    ),
+                    constants=[]
+                ),
+            ),
+            (
+                "false",
+                Bytecode(
+                    instructions=Instructions(
+                        make(OpCode.FALSE)
+                        + make(OpCode.POP),
+                    ),
+                    constants=[]
+                ),
+            ),
+            (
+                "1 > 2",
+                Bytecode(
+                    instructions=Instructions(
+                        make(OpCode.CONSTANT, 0)
+                        + make(OpCode.CONSTANT, 1)
+                        + make(OpCode.GREATER_THAN)
+                        + make(OpCode.POP),
+                    ),
+                    constants=[
+                        Integer(1),
+                        Integer(2),
+                    ]
+                ),
+            ),
+            (
+                "1 < 2",
+                Bytecode(
+                    instructions=Instructions(
+                        make(OpCode.CONSTANT, 0)
+                        + make(OpCode.CONSTANT, 1)
+                        + make(OpCode.GREATER_THAN)
+                        + make(OpCode.POP),
+                    ),
+                    constants=[
+                        Integer(2),
+                        Integer(1),
+                    ]
+                ),
+            ),
+            (
+                "1 == 2",
+                Bytecode(
+                    instructions=Instructions(
+                        make(OpCode.CONSTANT, 0)
+                        + make(OpCode.CONSTANT, 1)
+                        + make(OpCode.EQUAL)
+                        + make(OpCode.POP),
+                    ),
+                    constants=[
+                        Integer(1),
+                        Integer(2),
+                    ]
+                ),
+            ),
+            (
+                "1 != 2",
+                Bytecode(
+                    instructions=Instructions(
+                        make(OpCode.CONSTANT, 0)
+                        + make(OpCode.CONSTANT, 1)
+                        + make(OpCode.NOT_EQUAL)
+                        + make(OpCode.POP),
+                    ),
+                    constants=[
+                        Integer(1),
+                        Integer(2),
+                    ]
+                ),
+            ),
+            (
+                "true == false",
+                Bytecode(
+                    instructions=Instructions(
+                        make(OpCode.TRUE)
+                        + make(OpCode.FALSE)
+                        + make(OpCode.EQUAL)
+                        + make(OpCode.POP),
+                    ),
+                    constants=[]
+                ),
+            ),
+            (
+                "true != false",
+                Bytecode(
+                    instructions=Instructions(
+                        make(OpCode.TRUE)
+                        + make(OpCode.FALSE)
+                        + make(OpCode.NOT_EQUAL)
+                        + make(OpCode.POP),
+                    ),
+                    constants=[]
+                ),
+            ),
+            (
+                "-1",
+                Bytecode(
+                    instructions=Instructions(
+                        make(OpCode.CONSTANT, 0)
+                        + make(OpCode.MINUS)
+                        + make(OpCode.POP),
+                    ),
+                    constants=[
+                        Integer(1)
+                    ]
+                ),
+            ),
+            (
+                "!true",
+                Bytecode(
+                    instructions=Instructions(
+                        make(OpCode.TRUE)
+                        + make(OpCode.BANG)
+                        + make(OpCode.POP),
+                    ),
+                    constants=[]
+                ),
+            ),
+            (
+                "if (true) { 10 }; 3333;",
+                # Program
+                #   Statements
+                #     [ExpressionSatement]
+                #       IfExpression
+                #         BooleanLiteral
+                #         BlockStatement
+                #           [ExpressionStatement]
+                # Produces:
+                # 0007 OpPop
+                # 0008 OpPop
+                Bytecode(
+                    instructions=Instructions(
+                        # 0000
+                        make(OpCode.TRUE)
+                        # 0001
+                        + make(OpCode.JUMP_NOT_TRUTHY, 7)
+                        # 0004
+                        + make(OpCode.CONSTANT, 0)
+                        # 0007
+                        + make(OpCode.POP)
+                        # 0008
+                        + make(OpCode.CONSTANT, 1)
+                        # 0011
+                        + make(OpCode.POP)
+                    ),
+                    constants=[
+                        Integer(10),
+                        Integer(3333)
+                    ]
+                )
+            ),
+            (
+                "if (true) { 10 } else { 20 }; 3333;",
+                Bytecode(
+                    instructions=Instructions(
+                        # 0000
+                        make(OpCode.TRUE)
+                        # 0001
+                        + make(OpCode.JUMP_NOT_TRUTHY, 10)
+                        # 0004
+                        + make(OpCode.CONSTANT, 0)
+                        # 0007
+                        + make(OpCode.JUMP, 13)
+                        # 0010
+                        + make(OpCode.CONSTANT, 1)
+                        # 0013
+                        + make(OpCode.POP)
+                        # 0014
+                        + make(OpCode.CONSTANT, 2)
+                        # 0017
+                        + make(OpCode.POP)
+                    ),
+                    constants=[
+                        Integer(10),
+                        Integer(20),
+                        Integer(3333)
+                    ]
+                )
             )
         ]
 
         for source, expected in cases:
-            program = parse(source)
-            compiler = Compiler()
-            compiler.compile(program)
+            with self.subTest(source):
+                program = parse(source)
+                compiler = Compiler()
+                compiler.compile(program)
 
-            actual = compiler.bytecode()
+                actual = compiler.bytecode()
 
-            self.assertEqual(
-                len(actual.instructions),
-                len(expected.instructions),
-                f"wrong instructions length.\ngot={actual.instructions}.\nwant={expected.instructions}"
-            )
-
-            for i, ins in enumerate(expected.instructions):
                 self.assertEqual(
-                    actual.instructions[i],
-                    ins,
-                    f"wrong instruction at {i}.\ngot={actual.instructions}.\nwant={expected.instructions}"
+                    len(actual.instructions),
+                    len(expected.instructions),
+                    f"wrong instructions length.\ngot={actual.instructions}.\nwant={expected.instructions}"
                 )
 
-            self.assertEqual(
-                len(actual.constants),
-                len(expected.constants),
-                f"wrong constants length.\ngot={len(actual.constants)}.\nwant={len(expected.constants)}"
-            )
+                for i, ins in enumerate(expected.instructions):
+                    self.assertEqual(
+                        actual.instructions[i],
+                        ins,
+                        f"wrong instruction at {i}.\ngot={actual.instructions}.\nwant={expected.instructions}"
+                    )
 
-            for i, constant in enumerate(expected.constants):
                 self.assertEqual(
-                    actual.constants[i],
-                    constant,
-                    f"wrong constant at {i}.\ngot={actual.constants[i]}.\nwant={constant}"
+                    len(actual.constants),
+                    len(expected.constants),
+                    f"wrong constants length.\ngot={len(actual.constants)}.\nwant={len(expected.constants)}"
                 )
+
+                for i, constant in enumerate(expected.constants):
+                    self.assertEqual(
+                        actual.constants[i],
+                        constant,
+                        f"wrong constant at {i}.\ngot={actual.constants[i]}.\nwant={constant}"
+                    )
+
 
 
 

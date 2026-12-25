@@ -4,9 +4,15 @@ from monkey.code import (
     make,
     OpCode,
     Instructions,
+    lookup,
 )
 
 class TestByteCode(unittest.TestCase):
+
+    def test_op_code(self):
+        for op in OpCode:
+            lookup(op)
+
     def test_make(self):
         cases = [
             (
