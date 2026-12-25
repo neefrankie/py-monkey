@@ -39,6 +39,7 @@ DEFINITIONS = {
     OpCode.BANG: Definition('OpBang', []),
     OpCode.MINUS: Definition('OpMinus', []),
     OpCode.JUMP_NOT_TRUTHY: Definition('OpJumpNotTruthy', [2]),
+    OpCode.JUMP: Definition('OpJump', [2]),
 }
 
 def lookup(op: OpCode) -> Definition:

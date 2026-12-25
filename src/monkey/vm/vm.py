@@ -53,10 +53,34 @@ class VM:
         self.stack: list[Object | None] = [None] * STACK_SIZE
         self.sp = 0
 
+    @property
     def stack_top(self) -> Object | None:
         if self.sp == 0:
             return None
         return self.stack[self.sp - 1]
+
+    @property
+    def last_popped_elem(self) -> Object | None:
+        return self.stack[self.sp]
+
+    def push(self, o: Object):
+        if self.sp >= STACK_SIZE:
+            raise StackOverflowError()
+
+        self.stack[self.sp] = o
+        self.sp += 1
+
+    def pop(self) -> Object:
+        if self.sp <= 0:
+            raise StackUnderflowError()
+
+        self.sp -= 1
+        obj = self.stack[self.sp]
+        # self.stack[self.sp] = None
+
+        assert obj is not None
+        
+        return obj
 
     def run(self):
         """
@@ -103,7 +127,20 @@ class VM:
                     self.push(FALSE)
 
                 case OpCode.POP:
-                    self.pop()   
+                    self.pop()
+
+                case OpCode.JUMP_NOT_TRUTHY:
+                    pos = read_uint16(self.instructions, ip + 1)
+                    ip += 2 # before consequence
+
+                    condition = self.pop()
+                    if not is_truthy(condition):
+                        ip = pos - 1 # before alternative
+
+                case OpCode.JUMP:
+                    # offset to jump to.
+                    pos = read_uint16(self.instructions, ip + 1)
+                    ip = pos - 1 # move one step back so that ip += 1 could move properly to target instruction.
 
             ip += 1
 
@@ -184,30 +221,18 @@ class VM:
             case _:
                 raise UnknownIntOperatorError(op.name)
 
-    def push(self, o: Object):
-        if self.sp >= STACK_SIZE:
-            raise StackOverflowError()
-
-        self.stack[self.sp] = o
-        self.sp += 1
-
-    def pop(self) -> Object:
-        if self.sp <= 0:
-            raise StackUnderflowError()
-
-        self.sp -= 1
-        obj = self.stack[self.sp]
-        # self.stack[self.sp] = None
-
-        assert obj is not None
-        
-        return obj
-
-    def last_popped_elem(self) -> Object | None:
-        return self.stack[self.sp]
+    
 
 def native_bool_to_boolean_object(input: bool) -> Boolean:
     if input:
         return TRUE
     else:
         return FALSE
+
+def is_truthy(obj: Object) -> bool:
+    match obj:
+        case Boolean(value=value):
+            return value
+
+        case _:
+            return True
