@@ -157,23 +157,21 @@ class Compiler:
                 if self.last_instruction_is_pop:
                     self.remove_last_pop()
 
-                
+                jump_pos = self.emit(OpCode.JUMP, 9999)
+
+                after_consequence_pos = len(self.instructions)
+                self.change_operand(jump_not_truthy_pos, after_consequence_pos)
 
                 if alternative is None:
-                    after_consequence_pos = len(self.instructions)
-                    self.change_operand(jump_not_truthy_pos, after_consequence_pos)
+                    self.emit(OpCode.NULL)
                 else:
-                    jump_pos = self.emit(OpCode.JUMP, 9999) # truthy jump over alternative.
-                    after_consequence_pos = len(self.instructions) # alternative position.
-                    self.change_operand(jump_not_truthy_pos, after_consequence_pos) # not truthy jump to alternative.
-
                     self.compile(alternative)
 
                     if self.last_instruction_is_pop:
                         self.remove_last_pop()
 
-                    after_alternative_pos = len(self.instructions)
-                    self.change_operand(jump_pos, after_alternative_pos)
+                after_alternative_pos = len(self.instructions)
+                self.change_operand(jump_pos, after_alternative_pos)
 
 
 

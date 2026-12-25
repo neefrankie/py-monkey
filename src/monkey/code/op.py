@@ -18,6 +18,7 @@ class OpCode(IntEnum):
     BANG = 12
     JUMP_NOT_TRUTHY = 13
     JUMP = 14
+    NULL = 15
 
 @dataclass(slots=True)
 class Definition:
@@ -40,6 +41,7 @@ DEFINITIONS = {
     OpCode.MINUS: Definition('OpMinus', []),
     OpCode.JUMP_NOT_TRUTHY: Definition('OpJumpNotTruthy', [2]),
     OpCode.JUMP: Definition('OpJump', [2]),
+    OpCode.NULL: Definition('OpNull', []),
 }
 
 def lookup(op: OpCode) -> Definition:

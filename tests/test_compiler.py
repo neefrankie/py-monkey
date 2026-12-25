@@ -1,3 +1,4 @@
+from typing import NamedTuple
 import unittest
 
 
@@ -18,11 +19,15 @@ from monkey.compiler import (
     Compiler,
 )
 
+class TestCase(NamedTuple):
+    source: str
+    bytecode: Bytecode
+
 class TestCompiler(unittest.TestCase):
 
     def test_integer_arithmetic(self):
         cases = [
-            (
+            TestCase(
                 "1 + 2",
                 Bytecode(
                     instructions=Instructions(
@@ -38,7 +43,7 @@ class TestCompiler(unittest.TestCase):
                     ]
                 )
             ),
-            (
+            TestCase(
                 "1; 2",
                 Bytecode(
                     instructions=Instructions(
@@ -53,7 +58,7 @@ class TestCompiler(unittest.TestCase):
                     ]
                 ),
             ),
-            (
+            TestCase(
                 "1 - 2",
                 Bytecode(
                     instructions=Instructions(
@@ -68,7 +73,7 @@ class TestCompiler(unittest.TestCase):
                     ]
                 ),
             ),
-            (
+            TestCase(
                 "1 * 2",
                 Bytecode(
                     instructions=Instructions(
@@ -83,7 +88,7 @@ class TestCompiler(unittest.TestCase):
                     ]
                 ),
             ),
-            (
+            TestCase(
                 "1 / 2",
                 Bytecode(
                     instructions=Instructions(
@@ -98,7 +103,7 @@ class TestCompiler(unittest.TestCase):
                     ]
                 ),
             ),
-            (
+            TestCase(
                 "true",
                 Bytecode(
                     instructions=Instructions(
@@ -108,7 +113,7 @@ class TestCompiler(unittest.TestCase):
                     constants=[]
                 ),
             ),
-            (
+            TestCase(
                 "false",
                 Bytecode(
                     instructions=Instructions(
@@ -118,7 +123,7 @@ class TestCompiler(unittest.TestCase):
                     constants=[]
                 ),
             ),
-            (
+            TestCase(
                 "1 > 2",
                 Bytecode(
                     instructions=Instructions(
@@ -133,7 +138,7 @@ class TestCompiler(unittest.TestCase):
                     ]
                 ),
             ),
-            (
+            TestCase(
                 "1 < 2",
                 Bytecode(
                     instructions=Instructions(
@@ -148,7 +153,7 @@ class TestCompiler(unittest.TestCase):
                     ]
                 ),
             ),
-            (
+            TestCase(
                 "1 == 2",
                 Bytecode(
                     instructions=Instructions(
@@ -163,7 +168,7 @@ class TestCompiler(unittest.TestCase):
                     ]
                 ),
             ),
-            (
+            TestCase(
                 "1 != 2",
                 Bytecode(
                     instructions=Instructions(
@@ -178,7 +183,7 @@ class TestCompiler(unittest.TestCase):
                     ]
                 ),
             ),
-            (
+            TestCase(
                 "true == false",
                 Bytecode(
                     instructions=Instructions(
@@ -190,7 +195,7 @@ class TestCompiler(unittest.TestCase):
                     constants=[]
                 ),
             ),
-            (
+            TestCase(
                 "true != false",
                 Bytecode(
                     instructions=Instructions(
@@ -202,7 +207,7 @@ class TestCompiler(unittest.TestCase):
                     constants=[]
                 ),
             ),
-            (
+            TestCase(
                 "-1",
                 Bytecode(
                     instructions=Instructions(
@@ -215,7 +220,7 @@ class TestCompiler(unittest.TestCase):
                     ]
                 ),
             ),
-            (
+            TestCase(
                 "!true",
                 Bytecode(
                     instructions=Instructions(
@@ -226,7 +231,48 @@ class TestCompiler(unittest.TestCase):
                     constants=[]
                 ),
             ),
-            (
+        ]
+
+        self.run_compiler_tests(cases)
+
+    def run_compiler_tests(self, cases: list[TestCase]):
+        for source, expected in cases:
+            with self.subTest(source):
+                program = parse(source)
+                compiler = Compiler()
+                compiler.compile(program)
+
+                actual = compiler.bytecode()
+
+                self.assertEqual(
+                    len(actual.instructions),
+                    len(expected.instructions),
+                    f"wrong instructions length.\ngot={actual.instructions}.\nwant={expected.instructions}"
+                )
+
+                for i, ins in enumerate(expected.instructions):
+                    self.assertEqual(
+                        actual.instructions[i],
+                        ins,
+                        f"wrong instruction at {i}.\ngot={actual.instructions}.\nwant={expected.instructions}"
+                    )
+
+                self.assertEqual(
+                    len(actual.constants),
+                    len(expected.constants),
+                    f"wrong constants length.\ngot={len(actual.constants)}.\nwant={len(expected.constants)}"
+                )
+
+                for i, constant in enumerate(expected.constants):
+                    self.assertEqual(
+                        actual.constants[i],
+                        constant,
+                        f"wrong constant at {i}.\ngot={actual.constants[i]}.\nwant={constant}"
+                    )
+
+    def test_conditionals(self):
+        cases = [
+            TestCase(
                 "if (true) { 10 }; 3333;",
                 # Program
                 #   Statements
@@ -243,14 +289,18 @@ class TestCompiler(unittest.TestCase):
                         # 0000
                         make(OpCode.TRUE)
                         # 0001
-                        + make(OpCode.JUMP_NOT_TRUTHY, 7)
+                        + make(OpCode.JUMP_NOT_TRUTHY, 10)
                         # 0004
                         + make(OpCode.CONSTANT, 0)
                         # 0007
-                        + make(OpCode.POP)
-                        # 0008
-                        + make(OpCode.CONSTANT, 1)
+                        + make(OpCode.JUMP, 11)
+                        # 0010
+                        + make(OpCode.NULL)
                         # 0011
+                        + make(OpCode.POP)
+                        # 00012
+                        + make(OpCode.CONSTANT, 1)
+                        # 00115
                         + make(OpCode.POP)
                     ),
                     constants=[
@@ -289,39 +339,7 @@ class TestCompiler(unittest.TestCase):
             )
         ]
 
-        for source, expected in cases:
-            with self.subTest(source):
-                program = parse(source)
-                compiler = Compiler()
-                compiler.compile(program)
-
-                actual = compiler.bytecode()
-
-                self.assertEqual(
-                    len(actual.instructions),
-                    len(expected.instructions),
-                    f"wrong instructions length.\ngot={actual.instructions}.\nwant={expected.instructions}"
-                )
-
-                for i, ins in enumerate(expected.instructions):
-                    self.assertEqual(
-                        actual.instructions[i],
-                        ins,
-                        f"wrong instruction at {i}.\ngot={actual.instructions}.\nwant={expected.instructions}"
-                    )
-
-                self.assertEqual(
-                    len(actual.constants),
-                    len(expected.constants),
-                    f"wrong constants length.\ngot={len(actual.constants)}.\nwant={len(expected.constants)}"
-                )
-
-                for i, constant in enumerate(expected.constants):
-                    self.assertEqual(
-                        actual.constants[i],
-                        constant,
-                        f"wrong constant at {i}.\ngot={actual.constants[i]}.\nwant={constant}"
-                    )
+        self.run_compiler_tests(cases)
 
 
 

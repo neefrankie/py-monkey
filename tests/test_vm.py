@@ -20,7 +20,8 @@ from monkey.compiler import (
     Compiler,
     CompileError,
 )
-from monkey.vm import (
+from monkey.vm.vm import (
+    NULL,
     VM,
 )
 
@@ -220,6 +221,16 @@ class TestVM(unittest.TestCase):
 
                 self.assertEqual(vm.last_popped_elem, expected)
 
+    def test_boolean_expressions(self):
+        cases = [
+            TestCase(
+                "!(if (false) { 5;})", # not null
+                Boolean(True)
+            )
+        ]
+
+        self.run_vm_tests(cases)
+
     def test_conditionals(self):
         cases = [
             TestCase(
@@ -250,6 +261,19 @@ class TestVM(unittest.TestCase):
                 "if (1 > 2) { 10 } else { 20 }",
                 Integer(20)
             ),
+            TestCase(
+                "if (1 > 2) { 10 }",
+                NULL,
+            ),
+            TestCase(
+                "if ( false ) { 10 }",
+                NULL,
+            ),
+            # null in condition
+            TestCase(
+                "if ((if (false) { 10 })) { 10 } else { 20 }",
+                Integer(20),
+            )
         ]
 
         self.run_vm_tests(cases)

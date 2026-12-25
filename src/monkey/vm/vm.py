@@ -2,6 +2,7 @@ from monkey.object import (
     Object,
     Integer,
     Boolean,
+    Null,
 )
 from monkey.code import (
     Instructions,
@@ -15,6 +16,7 @@ from monkey.compiler import (
 STACK_SIZE = 2048
 TRUE = Boolean(True)
 FALSE = Boolean(False)
+NULL = Null()
 
 class VMError(Exception):
     pass
@@ -133,7 +135,7 @@ class VM:
                     pos = read_uint16(self.instructions, ip + 1)
                     ip += 2 # before consequence
 
-                    condition = self.pop()
+                    condition = self.pop() # dondition could be Object Null.
                     if not is_truthy(condition):
                         ip = pos - 1 # before alternative
 
@@ -141,6 +143,9 @@ class VM:
                     # offset to jump to.
                     pos = read_uint16(self.instructions, ip + 1)
                     ip = pos - 1 # move one step back so that ip += 1 could move properly to target instruction.
+
+                case OpCode.NULL:
+                    self.push(NULL)
 
             ip += 1
 
@@ -150,6 +155,8 @@ class VM:
         if operand == TRUE:
             self.push(FALSE)
         elif operand == FALSE:
+            self.push(TRUE)
+        elif operand == NULL:
             self.push(TRUE)
         else:
             self.push(FALSE)
@@ -233,6 +240,9 @@ def is_truthy(obj: Object) -> bool:
     match obj:
         case Boolean(value=value):
             return value
+
+        case Null():
+            return False
 
         case _:
             return True
