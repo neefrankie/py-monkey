@@ -7,15 +7,17 @@ from monkey.ast import (
     BlockStatement,
     LetStatement,
     InfixExpression,
-    IntegerLiteral,
-    BooleanLiteral,
     PrefixExpression,
     IfExpression,
     Identifier,
+    IntegerLiteral,
+    BooleanLiteral,
+    StringLiteral,
 )
 from monkey.object import (
     Object,
     Integer,
+    String,
 )
 from monkey.code import (
     Instructions,
@@ -219,6 +221,14 @@ class Compiler:
                     self.emit(OpCode.TRUE)
                 else:
                     self.emit(OpCode.FALSE)
+
+            case StringLiteral(value=value):
+                s = String(value=value)
+                self.emit(
+                    OpCode.CONSTANT,
+                    self.add_constant(s)
+                )
+
 
 
     def bytecode(self) -> Bytecode:

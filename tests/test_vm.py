@@ -9,16 +9,10 @@ from monkey.object import (
     Object,
     Integer,
     Boolean,
-)
-from monkey.code import (
-    make,
-    OpCode,
-    Instructions,
+    String,
 )
 from monkey.compiler import (
-    Bytecode,
     Compiler,
-    CompileError,
 )
 from monkey.vm.vm import (
     NULL,
@@ -296,7 +290,23 @@ class TestVM(unittest.TestCase):
 
         self.run_vm_tests(cases)
 
+    def test_string_expressions(self):
+        cases = [
+            TestCase(
+                '"monkey"',
+                String("monkey"),
+            ),
+            TestCase(
+                '"mon" + "key"',
+                String("monkey"),
+            ),
+            TestCase(
+                '"mon" + "key" + "banana"',
+                String("monkeybanana"),
+            ),
+        ]
 
+        self.run_vm_tests(cases)
 
                 
 

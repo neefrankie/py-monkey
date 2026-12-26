@@ -7,6 +7,7 @@ from monkey.parser import (
 )
 from monkey.object import (
     Integer,
+    String,
 )
 from monkey.code import (
     make,
@@ -398,6 +399,39 @@ two;
                     ]
                 )
             )
+        ]
+
+        self.run_compiler_tests(cases)
+
+    def test_string_expressions(self) -> None:
+        cases = [
+            TestCase(
+                '"monkey"',
+                Bytecode(
+                    instructions=Instructions(
+                        make(OpCode.CONSTANT, 0)
+                        + make(OpCode.POP),
+                    ),
+                    constants=[
+                        String("monkey")
+                    ]
+                )
+            ),
+            TestCase(
+                '"mon" + "key"',
+                Bytecode(
+                    instructions=Instructions(
+                        make(OpCode.CONSTANT, 0)
+                        + make(OpCode.CONSTANT, 1)
+                        + make(OpCode.ADD)
+                        + make(OpCode.POP),
+                    ),
+                    constants=[
+                        String("mon"),
+                        String("key")
+                    ]
+                )
+            ),
         ]
 
         self.run_compiler_tests(cases)

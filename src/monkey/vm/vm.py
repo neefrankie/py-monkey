@@ -3,6 +3,7 @@ from monkey.object import (
     Integer,
     Boolean,
     Null,
+    String,
 )
 from monkey.code import (
     Instructions,
@@ -230,6 +231,9 @@ class VM:
         match (left, right):
             case (Integer(l), Integer(r)):
                 self.execute_binary_integer_operation(op, l, r)
+
+            case (String(l), String(r)):
+                self.push(String(l + r))
 
             case _:
                 raise UnsupportedBinaryTypeError(left.type(), right.type())
