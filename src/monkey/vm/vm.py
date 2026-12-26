@@ -57,9 +57,13 @@ class UnknownOperatorError(VMError):
     def __init__(self, operator: str, left_type: str, right_type: str) -> None:
         super().__init__(f"unknown operator: {operator} ({left_type} {right_type})")
 
-class UnsupportedHashableError(VMError):
+class UnusableHashKeyError(VMError):
     def __init__(self, key_type: str):
         super().__init__(f"unusable as hash key: {key_type}")
+
+class UnsupportedIndexError(VMError):
+    def __init__(self, index_type: str) -> None:
+        super().__init__(f"index operator not supported: {index_type}")
 
 class VM:
 
@@ -198,7 +202,39 @@ class VM:
                     self.sp -= num_elements
                     self.push(hash_obj)
 
+                case OpCode.INDEX:
+                    index = self.pop()
+                    left = self.pop()
+
+                    self.execute_index_expression(left, index)
+
             ip += 1
+
+    def execute_index_expression(self, left: Object, index: Object):
+        match (left, index):
+            case (
+                Array(elements=elements),
+                Integer(value=idx)
+            ):
+                last_idx = len(elements) - 1
+                if idx < 0 or idx > last_idx:
+                    self.push(NULL)
+                    return
+
+                self.push(elements[idx])
+            case (
+                Hash(pairs=pairs), _
+            ):
+                if not isinstance(index, Hashable):
+                    raise UnusableHashKeyError(index.type())
+
+                pair = pairs.get(index.hash_key(), None)
+                if pair is None:
+                    self.push(NULL)
+                    return
+                self.push(pair.value)
+            case _:
+                raise UnsupportedIndexError(left.type())
 
     def build_hash(self, start_idx: int, end_idx: int) -> Object:
         hashed_pairs: dict[HashKey, HashPair] = {}
@@ -213,7 +249,7 @@ class VM:
             pair = HashPair(key=key, value=value)
 
             if not isinstance(key, Hashable):
-                raise UnsupportedHashableError(key.type())
+                raise UnusableHashKeyError(key.type())
 
             hashed_pairs[key.hash_key()] = pair
 

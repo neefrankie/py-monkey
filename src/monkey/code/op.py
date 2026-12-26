@@ -23,6 +23,7 @@ class OpCode(IntEnum):
     SET_GLOBAL = 17
     ARRAY = 18
     HASH = 19
+    INDEX = 20
 
 @dataclass(slots=True)
 class Definition:
@@ -50,6 +51,7 @@ DEFINITIONS = {
     OpCode.SET_GLOBAL: Definition('OpSetGlobal', [2]),
     OpCode.ARRAY: Definition('OpArray', [2]),
     OpCode.HASH: Definition('OpHash', [2]),
+    OpCode.INDEX: Definition('OpIndex', []),
 }
 
 def lookup(op: OpCode) -> Definition:

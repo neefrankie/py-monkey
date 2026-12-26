@@ -555,6 +555,58 @@ two;
             )
         ]
 
+        self.run_compiler_tests(cases)
+
+    def test_index_expressions(self):
+        cases = [
+            TestCase(
+                "[1, 2, 3][1 + 1]",
+                Bytecode(
+                    instructions=Instructions(
+                        make(OpCode.CONSTANT, 0)
+                        + make(OpCode.CONSTANT, 1)
+                        + make(OpCode.CONSTANT, 2)
+                        + make(OpCode.ARRAY, 3)
+                        + make(OpCode.CONSTANT, 3)
+                        + make(OpCode.CONSTANT, 4)
+                        + make(OpCode.ADD)
+                        + make(OpCode.INDEX)
+                        + make(OpCode.POP)
+                    ),
+                    constants=[
+                        Integer(1),
+                        Integer(2),
+                        Integer(3),
+                        Integer(1),
+                        Integer(1),
+                    ]
+                )
+            ),
+            TestCase(
+                "{1: 2}[2 - 1]",
+                Bytecode(
+                    instructions=Instructions(
+                        make(OpCode.CONSTANT, 0)
+                        + make(OpCode.CONSTANT, 1)
+                        + make(OpCode.HASH, 2)
+                        + make(OpCode.CONSTANT, 2)
+                        + make(OpCode.CONSTANT, 3)
+                        + make(OpCode.SUB)
+                        + make(OpCode.INDEX)
+                        + make(OpCode.POP)
+                    ),
+                    constants=[
+                        Integer(1),
+                        Integer(2),
+                        Integer(2),
+                        Integer(1),
+                    ]
+                )
+            )
+        ]
+
+        self.run_compiler_tests(cases)
+
 
 if __name__ == "__main__":
     unittest.main()

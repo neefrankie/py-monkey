@@ -13,6 +13,7 @@ from monkey.object import (
     Array,
     Hash,
     HashPair,
+    Null,
 )
 from monkey.compiler import (
     Compiler,
@@ -359,6 +360,50 @@ class TestVM(unittest.TestCase):
         ]
 
         self.run_vm_tests(cases)
+
+    def test_index_expressions(self):
+        cases = [
+            TestCase(
+                "[1, 2, 3][1]",
+                Integer(2)
+            ),
+            TestCase(
+                "[1, 2, 3][0 + 2]",
+                Integer(3)
+            ),
+            TestCase(
+                "[[1, 1, 1]][0][0]",
+                Integer(1)
+            ),
+            TestCase(
+                "[][0]",
+                Null(),
+            ),
+            TestCase(
+                "[1, 2, 3][99]",
+                Null(),
+            ),
+            TestCase(
+                "[1][-1]",
+                Null(),
+            ),
+            TestCase(
+                "{1: 1, 2: 2}[1]",
+                Integer(1),
+            ),
+            TestCase(
+                "{1: 1, 2: 2}[2]",
+                Integer(2),
+            ),
+            TestCase(
+                "{1: 1}[0]",
+                Null(),
+            ),
+            TestCase(
+                "{}[0]",
+                Null(),
+            )
+        ]
 
     def run_vm_tests(self, cases: list[TestCase]):
         for source, expected in cases:

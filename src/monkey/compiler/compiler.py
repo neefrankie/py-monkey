@@ -3,7 +3,6 @@ from dataclasses import dataclass, field
 from monkey.ast import (
     Node,
     Program,
-    Expression,
     ExpressionStatement,
     BlockStatement,
     LetStatement,
@@ -16,6 +15,7 @@ from monkey.ast import (
     StringLiteral,
     ArrayLiteral,
     HashLiteral,
+    IndexExpression,
 )
 from monkey.object import (
     Object,
@@ -250,6 +250,11 @@ class Compiler:
                     OpCode.HASH,
                     len(pairs) * 2
                 )
+
+            case IndexExpression(left=left, index=index):
+                self.compile(left)
+                self.compile(index)
+                self.emit(OpCode.INDEX)
 
 
 
