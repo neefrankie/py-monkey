@@ -436,6 +436,63 @@ two;
 
         self.run_compiler_tests(cases)
 
+    def test_array_literals(self):
+        cases = [
+            TestCase(
+                "[]",
+                Bytecode(
+                    instructions=Instructions(
+                        make(OpCode.ARRAY, 0)
+                        + make(OpCode.POP)
+                    ),
+                    constants=[]
+                )
+            ),
+            TestCase(
+                "[1, 2, 3]",
+                Bytecode(
+                    instructions=Instructions(
+                        make(OpCode.CONSTANT, 0)
+                        + make(OpCode.CONSTANT, 1)
+                        + make(OpCode.CONSTANT, 2)
+                        + make(OpCode.ARRAY, 3)
+                        + make(OpCode.POP)
+                    ),
+                    constants=[
+                        Integer(1),
+                        Integer(2),
+                        Integer(3)
+                    ]
+                )
+            ),
+            TestCase(
+                "[1 + 2, 3 - 4, 5 * 6]",
+                Bytecode(
+                    instructions=Instructions(
+                        make(OpCode.CONSTANT, 0)
+                        + make(OpCode.CONSTANT, 1)
+                        + make(OpCode.ADD)
+                        + make(OpCode.CONSTANT, 2)
+                        + make(OpCode.CONSTANT, 3)
+                        + make(OpCode.SUB)
+                        + make(OpCode.CONSTANT, 4)
+                        + make(OpCode.CONSTANT, 5)
+                        + make(OpCode.MUL)
+                        + make(OpCode.ARRAY, 3)
+                        + make(OpCode.POP)
+                    ),
+                    constants=[
+                        Integer(1),
+                        Integer(2),
+                        Integer(3),
+                        Integer(4),
+                        Integer(5),
+                        Integer(6),
+                    ]
+                )
+            ),
+        ]
+
 
 if __name__ == "__main__":
     unittest.main()

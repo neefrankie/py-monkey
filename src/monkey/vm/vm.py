@@ -1,9 +1,12 @@
+from typing import cast
+
 from monkey.object import (
     Object,
     Integer,
     Boolean,
     Null,
     String,
+    Array,
 )
 from monkey.code import (
     Instructions,
@@ -171,7 +174,26 @@ class VM:
                     assert val is not None # compiler ensured this won't be none.
                     self.push(val)
 
+                case OpCode.ARRAY:
+                    num_elements = read_uint16(self.instructions, ip + 1)
+                    ip += 2
+
+                    arr = self.build_array(self.sp - num_elements, self.sp)
+                    self.sp -= num_elements
+
+                    self.push(arr)
+
             ip += 1
+
+    def build_array(self, start_idx: int, end_idx: int) -> Object:
+        elements = [
+            self.stack[i]
+            for i in range(start_idx, end_idx)
+        ]
+
+        elements = cast(list[Object], elements)
+
+        return Array(elements=elements)
 
     def execute_bang_operator(self):
         operand = self.pop()

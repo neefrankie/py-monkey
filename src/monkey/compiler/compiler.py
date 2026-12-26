@@ -13,6 +13,7 @@ from monkey.ast import (
     IntegerLiteral,
     BooleanLiteral,
     StringLiteral,
+    ArrayLiteral,
 )
 from monkey.object import (
     Object,
@@ -227,6 +228,15 @@ class Compiler:
                 self.emit(
                     OpCode.CONSTANT,
                     self.add_constant(s)
+                )
+
+            case ArrayLiteral(elements=elements):
+                for el in elements:
+                    self.compile(el)
+                    
+                self.emit(
+                    OpCode.ARRAY,
+                    len(elements)
                 )
 
 

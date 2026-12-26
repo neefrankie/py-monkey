@@ -10,6 +10,7 @@ from monkey.object import (
     Integer,
     Boolean,
     String,
+    Array,
 )
 from monkey.compiler import (
     Compiler,
@@ -304,6 +305,32 @@ class TestVM(unittest.TestCase):
                 '"mon" + "key" + "banana"',
                 String("monkeybanana"),
             ),
+        ]
+
+        self.run_vm_tests(cases)
+
+    def test_array_literals(self):
+        cases = [
+            TestCase(
+                "[]",
+                Array([])
+            ),
+            TestCase(
+                "[1, 2, 3]",
+                Array([
+                    Integer(1),
+                    Integer(2),
+                    Integer(3),
+                ])
+            ),
+            TestCase(
+                "[1 + 2, 3 * 4, 5 + 6]",
+                Array([
+                    Integer(3),
+                    Integer(12),
+                    Integer(11),
+                ])
+            )
         ]
 
         self.run_vm_tests(cases)
