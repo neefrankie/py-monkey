@@ -11,6 +11,8 @@ from monkey.object import (
     Boolean,
     String,
     Array,
+    Hash,
+    HashPair,
 )
 from monkey.compiler import (
     Compiler,
@@ -203,19 +205,6 @@ class TestVM(unittest.TestCase):
 
                 self.assertEqual(vm.last_popped_elem, expected)
 
-    def run_vm_tests(self, cases: list[TestCase]):
-        for source, expected in cases:
-            with self.subTest(source):
-                program = parse(source)
-
-                comp = Compiler()
-                comp.compile(program)
-
-                vm = VM(comp.bytecode())
-                vm.run()
-
-                self.assertEqual(vm.last_popped_elem, expected)
-
     def test_boolean_expressions(self):
         cases = [
             TestCase(
@@ -334,6 +323,83 @@ class TestVM(unittest.TestCase):
         ]
 
         self.run_vm_tests(cases)
+
+    def test_hash_literals(self):
+        cases = [
+            TestCase(
+                "{}",
+                Hash()
+            ),
+            TestCase(
+                "{1: 2, 2: 3}",
+                Hash({
+                    Integer(1).hash_key(): HashPair(
+                        Integer(1),
+                        Integer(2)
+                    ),
+                    Integer(2).hash_key(): HashPair(
+                        Integer(2),
+                        Integer(3)
+                    )
+                })
+            ),
+            TestCase(
+                "{1 + 1: 2 * 2, 3 + 3: 4 * 4}",
+                Hash({
+                    Integer(2).hash_key(): HashPair(
+                        Integer(2),
+                        Integer(4)
+                    ),
+                    Integer(6).hash_key(): HashPair(
+                        Integer(6),
+                        Integer(16)
+                    )
+                })
+            )
+        ]
+
+        self.run_vm_tests(cases)
+
+    def run_vm_tests(self, cases: list[TestCase]):
+        for source, expected in cases:
+            with self.subTest(source):
+                program = parse(source)
+
+                comp = Compiler()
+                comp.compile(program)
+
+                vm = VM(comp.bytecode())
+                vm.run()
+
+                self.assertEqual(vm.last_popped_elem, expected, f'want={expected}, got={vm.last_popped_elem}')
+
+    def check_expected_object(self, expected: Object, actual: Object):
+        match (expected, actual):
+            case (
+                Hash(expected_pairs),
+                Hash(actual_pairs)
+            ):
+                if len(expected_pairs) != len(actual_pairs):
+                    self.fail(f"hash has wrong number of Pairs. want={len(expected_pairs)}, got={len(actual_pairs)}")
+
+                for expected_key, expected_pair in expected_pairs.items():
+                    actual_pair = actual_pairs.get(expected_key, None)
+                    if actual_pair is None:
+                        self.fail(f"no pair for given key: {expected_key}")
+
+                    self.assertEqual(
+                        actual_pair.value,
+                        expected_pair.value
+                    )
+
+                
+
+            case _:
+                self.assertEqual(
+                    actual,
+                    expected,
+                    f'want={expected}, got={actual}'
+                )
 
                 
 

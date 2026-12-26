@@ -7,6 +7,10 @@ from monkey.object import (
     Null,
     String,
     Array,
+    Hashable,
+    HashKey,
+    HashPair,
+    Hash,
 )
 from monkey.code import (
     Instructions,
@@ -52,6 +56,10 @@ class UnknownIntOperatorError(VMError):
 class UnknownOperatorError(VMError):
     def __init__(self, operator: str, left_type: str, right_type: str) -> None:
         super().__init__(f"unknown operator: {operator} ({left_type} {right_type})")
+
+class UnsupportedHashableError(VMError):
+    def __init__(self, key_type: str):
+        super().__init__(f"unusable as hash key: {key_type}")
 
 class VM:
 
@@ -183,7 +191,33 @@ class VM:
 
                     self.push(arr)
 
+                case OpCode.HASH:
+                    num_elements = read_uint16(self.instructions, ip + 1)
+                    ip += 2
+                    hash_obj = self.build_hash(self.sp - num_elements, self.sp)
+                    self.sp -= num_elements
+                    self.push(hash_obj)
+
             ip += 1
+
+    def build_hash(self, start_idx: int, end_idx: int) -> Object:
+        hashed_pairs: dict[HashKey, HashPair] = {}
+
+        for i in range(start_idx, end_idx, 2):
+            key = self.stack[i]
+            value = self.stack[i + 1]
+
+            assert key is not None
+            assert value is not None
+
+            pair = HashPair(key=key, value=value)
+
+            if not isinstance(key, Hashable):
+                raise UnsupportedHashableError(key.type())
+
+            hashed_pairs[key.hash_key()] = pair
+
+        return Hash(pairs=hashed_pairs)
 
     def build_array(self, start_idx: int, end_idx: int) -> Object:
         elements = [

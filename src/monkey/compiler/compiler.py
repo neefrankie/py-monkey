@@ -3,6 +3,7 @@ from dataclasses import dataclass, field
 from monkey.ast import (
     Node,
     Program,
+    Expression,
     ExpressionStatement,
     BlockStatement,
     LetStatement,
@@ -14,6 +15,7 @@ from monkey.ast import (
     BooleanLiteral,
     StringLiteral,
     ArrayLiteral,
+    HashLiteral,
 )
 from monkey.object import (
     Object,
@@ -237,6 +239,16 @@ class Compiler:
                 self.emit(
                     OpCode.ARRAY,
                     len(elements)
+                )
+
+            case HashLiteral(pairs=pairs):
+                for k, v in pairs:
+                    self.compile(k)
+                    self.compile(v)
+
+                self.emit(
+                    OpCode.HASH,
+                    len(pairs) * 2
                 )
 
 

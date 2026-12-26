@@ -221,7 +221,7 @@ class HashPair(NamedTuple):
 
 @dataclass(slots=True, frozen=True)
 class Hash(Object):
-    pairs: dict[HashKey, HashPair]
+    pairs: dict[HashKey, HashPair] = field(default_factory=dict)
 
     def type(self) -> ObjectType:
         return ObjectType.HASH
