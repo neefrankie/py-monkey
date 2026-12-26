@@ -19,6 +19,8 @@ class OpCode(IntEnum):
     JUMP_NOT_TRUTHY = 13
     JUMP = 14
     NULL = 15
+    GET_GLOBAL = 16
+    SET_GLOBAL = 17
 
 @dataclass(slots=True)
 class Definition:
@@ -42,6 +44,8 @@ DEFINITIONS = {
     OpCode.JUMP_NOT_TRUTHY: Definition('OpJumpNotTruthy', [2]),
     OpCode.JUMP: Definition('OpJump', [2]),
     OpCode.NULL: Definition('OpNull', []),
+    OpCode.GET_GLOBAL: Definition('OpGetGlobal', [2]),
+    OpCode.SET_GLOBAL: Definition('OpSetGlobal', [2]),
 }
 
 def lookup(op: OpCode) -> Definition:

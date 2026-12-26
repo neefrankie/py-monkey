@@ -1,15 +1,17 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from monkey.ast import (
     Node,
     Program,
     ExpressionStatement,
     BlockStatement,
+    LetStatement,
     InfixExpression,
     IntegerLiteral,
     BooleanLiteral,
     PrefixExpression,
     IfExpression,
+    Identifier,
 )
 from monkey.object import (
     Object,
@@ -21,6 +23,10 @@ from monkey.code import (
     make,
 )
 
+from .symbol_table import (
+    SymbolTable,
+)
+
 class CompileError(Exception):
     pass
 
@@ -28,6 +34,11 @@ class UnknownOperatorError(CompileError):
     def __init__(self, op: str) -> None:
         self.operator = op
         super().__init__(f"unknown operator: {op}")
+
+class UndefinedVariableError(CompileError):
+    def __init__(self, name: str) -> None:
+        self.name = name
+        super().__init__(f"undefined variable {name}")
 
 @dataclass(slots=True)
 class Bytecode:
@@ -39,14 +50,19 @@ class EmittedInstruction:
     op: OpCode
     pos: int
 
+@dataclass(slots=True)
 class Compiler:
 
-    def __init__(self):
-        self.instructions: bytearray = bytearray()
-        self.constants: list[Object] = []
+    instructions: bytearray = field(default_factory=bytearray) 
+    constants: list[Object] = field(default_factory=list)
+    symbol_table: SymbolTable = field(default_factory=SymbolTable)
 
-        self.previous_instruction: EmittedInstruction | None = None
-        self.last_instruction: EmittedInstruction | None = None
+    previous_instruction: EmittedInstruction | None = None
+    last_instruction: EmittedInstruction | None = None
+
+    def with_state(self, s: SymbolTable, constants: list[Object]):
+        self.constants = constants
+        self.symbol_table = s
         
     @property
     def last_instruction_is_pop(self) -> bool:
@@ -88,6 +104,22 @@ class Compiler:
             case BlockStatement(statements=statements):
                 for s in statements:
                     self.compile(s)
+
+            case LetStatement(
+                name=name,
+                value=value
+            ):
+                assert value is not None
+                self.compile(value)
+                # Swap name to an integer
+                symbol = self.symbol_table.define(name.value)
+                self.emit(OpCode.SET_GLOBAL, symbol.index)
+
+            case Identifier(value=value):
+                symbol = self.symbol_table.resolve(value)
+                if symbol is None:
+                    raise UndefinedVariableError(value)
+                self.emit(OpCode.GET_GLOBAL, symbol.index)
 
             case PrefixExpression(
                 operator=operator,

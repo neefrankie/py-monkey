@@ -14,6 +14,8 @@ from monkey.compiler import (
 )
 
 STACK_SIZE = 2048
+GLOBALS_SIZE = 65536
+
 TRUE = Boolean(True)
 FALSE = Boolean(False)
 NULL = Null()
@@ -54,6 +56,11 @@ class VM:
         self.constants: list[Object] = bytecode.constants
         self.stack: list[Object | None] = [None] * STACK_SIZE
         self.sp = 0
+        self.globals: list[Object | None] = [None] * GLOBALS_SIZE
+
+    def with_globals_store(self, s: list[Object | None]):
+        self.globals = s
+
 
     @property
     def stack_top(self) -> Object | None:
@@ -146,6 +153,22 @@ class VM:
 
                 case OpCode.NULL:
                     self.push(NULL)
+
+                case OpCode.SET_GLOBAL:
+                    # the let statement.
+                    global_index = read_uint16(self.instructions, ip + 1) # identifier's index.
+                    ip += 2
+                    # Maps identifier name (as int) to its value.
+                    self.globals[global_index] = self.pop()
+
+                case OpCode.GET_GLOBAL:
+                    # handle the identifier node.
+                    global_index = read_uint16(self.instructions, ip + 1) # identifier's index.
+                    ip += 2
+                    # Maps identifier name (as int) to its value.
+                    val = self.globals[global_index]
+                    assert val is not None # compiler ensured this won't be none.
+                    self.push(val)
 
             ip += 1
 

@@ -278,6 +278,24 @@ class TestVM(unittest.TestCase):
 
         self.run_vm_tests(cases)
 
+    def test_global_let_statements(self):
+        cases = [
+            TestCase(
+                "let one = 1; one",
+                Integer(1),
+            ),
+            TestCase(
+                "let one = 1; let two = 2; one + two",
+                Integer(3),
+            ),
+            TestCase(
+                "let one = 1; let two = one + one; one + two",
+                Integer(3),
+            ),
+        ]
+
+        self.run_vm_tests(cases)
+
 
 
                 

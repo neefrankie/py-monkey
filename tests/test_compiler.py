@@ -341,7 +341,66 @@ class TestCompiler(unittest.TestCase):
 
         self.run_compiler_tests(cases)
 
+    def test_global_let_statements(self):
+        cases = [
+            TestCase(
+                """\
+let one=1;
+let two=2;
+""",
+                Bytecode(
+                    instructions=Instructions(
+                        make(OpCode.CONSTANT, 0)
+                        + make(OpCode.SET_GLOBAL, 0)
+                        + make(OpCode.CONSTANT, 1)
+                        + make(OpCode.SET_GLOBAL, 1)
+                    ),
+                    constants=[
+                        Integer(1),
+                        Integer(2)
+                    ]
+                )
+            ),
+            TestCase(
+                """\
+let one=1;
+one;
+""",
+                Bytecode(
+                    instructions=Instructions(
+                        make(OpCode.CONSTANT, 0)
+                        + make(OpCode.SET_GLOBAL, 0) # one's index in globals
+                        + make(OpCode.GET_GLOBAL, 0)
+                        + make(OpCode.POP)
+                    ),
+                    constants=[
+                        Integer(1),
+                    ]
+                )
+            ),
+            TestCase(
+                """\
+let one=1;
+let two=one;
+two;
+""",
+                Bytecode(
+                    instructions=Instructions(
+                        make(OpCode.CONSTANT, 0)
+                        + make(OpCode.SET_GLOBAL, 0)
+                        + make(OpCode.GET_GLOBAL, 0)
+                        + make(OpCode.SET_GLOBAL, 1)
+                        + make(OpCode.GET_GLOBAL, 1)
+                        + make(OpCode.POP)
+                    ),
+                    constants=[
+                        Integer(1),
+                    ]
+                )
+            )
+        ]
 
+        self.run_compiler_tests(cases)
 
 
 if __name__ == "__main__":
