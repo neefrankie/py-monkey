@@ -8,6 +8,10 @@ from .op import (
     lookup, 
 )
 
+class OperandsOverflowError(Exception):
+    def __init__(self, n_operands: int, n_permitted: int) -> None:
+        super().__init__(f'operands number overflow:{n_operands} given but {n_permitted} permitted')
+
 class Instructions(bytes):
 
     def __str__(self) -> str:
@@ -74,14 +78,16 @@ def make(op: OpCode, *operands: int) -> bytes:
     if definition is None:
         return b''
 
+    if len(operands) > len(definition.operand_widths):
+        raise OperandsOverflowError(len(operands), len(definition.operand_widths))
+
     instruction_len = 1 + sum(definition.operand_widths)
 
     instruction = bytearray(instruction_len)
     instruction[0] = op
 
     offset = 1
-    for i, o in enumerate(operands):
-        width = definition.operand_widths[i]
+    for o, width in zip(operands, definition.operand_widths):
         match width:
             case 2:
                 # > for big endian
