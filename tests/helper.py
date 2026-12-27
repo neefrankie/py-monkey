@@ -160,8 +160,9 @@ def new_fn(
 ) -> FunctionLiteral:
     return FunctionLiteral(
         token=new_token("fn"),
-        parameters=parameters,
         body=body,
+        parameters=parameters,
+        
     )
 
 def new_macro(parameters: list[Identifier], body: BlockStatement) -> MacroLiteral:

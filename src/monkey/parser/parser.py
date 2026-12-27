@@ -123,8 +123,8 @@ class Parser:
 
         return_value = self.parse_expression(Precedence.LOWEST)
 
-        if not self.expect_peek(TokenType.SEMICOLON):
-            return None
+        # if not self.expect_peek(TokenType.SEMICOLON):
+        #     return None
 
         return ReturnStatement(
             token=return_token,
@@ -384,7 +384,7 @@ class Parser:
         return expr
 
 
-    def parse_block_statement(self) -> BlockStatement | None:
+    def parse_block_statement(self) -> BlockStatement:
         lbrace_token = self.current_token # {
         statements: list[Statement] = []
 
