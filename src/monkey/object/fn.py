@@ -7,6 +7,9 @@ from monkey.ast import (
     Identifier,
     BlockStatement,
 )
+from monkey.code import (
+    Instructions,
+)
 from .object import (
     Object,
     ObjectType,
@@ -37,6 +40,16 @@ class Function(Object):
         out.append("\n}")
 
         return ''.join(out)
+
+@dataclass(slots=True, frozen=True)
+class CompiledFunction(Object):
+    instructions: Instructions
+
+    def type(self) -> ObjectType:
+        return ObjectType.COMPILED_FUNCTION
+
+    def inspect(self) -> str:
+        return f"CompiledFunction[{self}]"
 
 @dataclass(slots=True, frozen=True)
 class Macro(Object):
