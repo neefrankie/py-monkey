@@ -3,11 +3,6 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import NamedTuple, Optional, Sequence
 
-from monkey.ast import (
-    Node,
-    Identifier,
-    BlockStatement,
-)
 
 class ObjectType(StrEnum):
     INTEGER = "INTEGER"
@@ -62,6 +57,16 @@ class Environment:
         self.store[name] = value
         return value
 
+@dataclass(slots=True, frozen=True)
+class Error(Object):
+    message: str
+
+    def type(self) -> ObjectType:
+        return ObjectType.ERROR
+
+    def inspect(self) -> str:
+        return f"ERROR: {self.message}"
+    
 @dataclass(slots=True, frozen=True)
 class Integer(Object, Hashable):
     value: int
@@ -121,86 +126,6 @@ class Null(Object):
         return "null"
 
 @dataclass(slots=True, frozen=True)
-class ReturnValue(Object):
-    value: Object
-
-    def type(self) -> ObjectType:
-        return ObjectType.RETURN_VALUE
-
-    def inspect(self) -> str:
-        return self.value.inspect()
-
-@dataclass(slots=True, frozen=True)
-class Error(Object):
-    message: str
-
-    def type(self) -> ObjectType:
-        return ObjectType.ERROR
-
-    def inspect(self) -> str:
-        return f"ERROR: {self.message}"
-
-
-
-
-@dataclass(slots=True, frozen=True)
-class Function(Object):
-    parameters: Sequence[Identifier]
-    body: BlockStatement | None
-    env: Environment
-
-    def type(self) -> ObjectType:
-        return ObjectType.FUNCTION
-
-    def inspect(self) -> str:
-        out: list[str] = []
-
-        out.append('fn')
-        out.append('(')
-        out.append(', '.join(str(p) for p in self.parameters))
-        out.append(') ')
-        out.append("{\n")
-        if self.body is not None:
-            out.append(str(self.body))
-        out.append("\n}")
-
-        return ''.join(out)
-
-@dataclass(slots=True, frozen=True)
-class Macro(Object):
-    parameters: Sequence[Identifier]
-    body: BlockStatement | None
-    env: Environment
-
-    def type(self) -> ObjectType:
-        return ObjectType.MACRO
-
-    def inspect(self) -> str:
-        out: list[str] = []
-
-        out.append('macro')
-        out.append('(')
-        out.append(', '.join(str(p) for p in self.parameters))
-        out.append(') ')
-        out.append("{\n")
-        if self.body is not None:
-            out.append(str(self.body))
-        out.append("\n}")
-
-        return ''.join(out)
-
-class BuiltInFn(Object, ABC):
-    @abstractmethod
-    def __call__(self, *args: Object) -> Object:
-        pass
-
-    def type(self) -> ObjectType:
-        return ObjectType.BUILTIN
-
-    def inspect(self) -> str:
-        return "builtin function"
-
-@dataclass(slots=True, frozen=True)
 class Array(Object):
     elements: Sequence[Object]
 
@@ -215,31 +140,12 @@ class Array(Object):
 
         return ''.join(out)
 
-class HashPair(NamedTuple):
-    key: Object
+@dataclass(slots=True, frozen=True)
+class ReturnValue(Object):
     value: Object
 
-@dataclass(slots=True, frozen=True)
-class Hash(Object):
-    pairs: dict[HashKey, HashPair] = field(default_factory=dict)
-
     def type(self) -> ObjectType:
-        return ObjectType.HASH
+        return ObjectType.RETURN_VALUE
 
     def inspect(self) -> str:
-        out: list[str] = []
-        out.append('{')
-        out.append(', '.join([f"{k.inspect()}: {v.inspect()}" for k, v in self.pairs.values()]))
-        out.append('}')
-
-        return ''.join(out)
-
-@dataclass(slots=True, frozen=True)
-class Quote(Object):
-    node: Node
-
-    def type(self) -> ObjectType:
-        return ObjectType.QUOTE
-
-    def inspect(self) -> str:
-        return f'QUOTE({self.node})'
+        return self.value.inspect()

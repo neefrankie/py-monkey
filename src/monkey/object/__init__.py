@@ -8,13 +8,17 @@ from .object import (
     ReturnValue,
     Error,
     Environment,
-    Function,
-    BuiltInFn,
     Array,
     Hashable,
     HashKey,
+)
+from .hash import (
     HashPair,
     Hash,
-    Quote,
+)
+from .fn import (
+    Function,
     Macro,
+    Quote,
+    BuiltInFn,
 )
