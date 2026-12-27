@@ -108,10 +108,10 @@ def modify(node: Node, modifier: ModifierFunc) -> Node:
                 params.append(new_param)
 
             node.parameters = params
-            if body:
-                new_body = modify(body, modifier)
-                assert isinstance(new_body, BlockStatement)
-                node.body = new_body
+            
+            new_body = modify(body, modifier)
+            assert isinstance(new_body, BlockStatement)
+            node.body = new_body
 
         case ArrayLiteral(elements=elements):
             new_elements: list[Expression] = []
