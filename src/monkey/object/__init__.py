@@ -21,4 +21,5 @@ from .fn import (
     Macro,
     Quote,
     BuiltInFn,
+    CompiledFunction,
 )
