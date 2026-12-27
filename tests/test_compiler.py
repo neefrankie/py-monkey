@@ -575,6 +575,70 @@ two;
 
         self.run_compiler_tests(cases)
 
+    def test_compiler_scopes(self):
+        compiler = Compiler()
+        self.assertEqual(compiler.scope_index, 0, f"scope_index wrong. got={compiler.scope_index}, want=0")
+
+        compiler.emit(OpCode.MUL)
+
+        compiler.enter_scope()
+
+        self.assertEqual(compiler.scope_index, 1, f"scope_index wrong. got={compiler.scope_index}, want=1")
+
+        compiler.emit(OpCode.SUB)
+
+        self.assertEqual(
+            len(compiler.scopes[compiler.scope_index].instructions),
+            1,
+            f"instructions length wrong. got={len(compiler.scopes[compiler.scope_index].instructions)}"
+        )
+
+        last = compiler.scopes[compiler.scope_index].last_instruction
+
+        assert last is not None
+
+        self.assertEqual(
+            last.op,
+            OpCode.SUB,
+            f"last_instruction.op_code wrong. got={last.op.name}, want={OpCode.SUB.name}"
+        )
+
+        compiler.leave_scope()
+
+        self.assertEqual(
+            compiler.scope_index,
+            0,
+            f"scope_index wrong. got={compiler.scope_index}, want=0"
+        )
+
+        compiler.emit(OpCode.ADD)
+
+        self.assertEqual(
+            len(compiler.scopes[compiler.scope_index].instructions),
+            2,
+            f"instructions length wrong. got={len(compiler.scopes[compiler.scope_index].instructions)}"
+        )
+
+        last = compiler.scopes[compiler.scope_index].last_instruction
+
+        assert last is not None
+
+        self.assertEqual(
+            last.op,
+            OpCode.ADD,
+            f"last_instruction.op_code wrong. got={last.op.name}, want={OpCode.ADD.name}"
+        )
+
+        previous = compiler.scopes[compiler.scope_index].previous_instruction
+
+        assert previous is not None
+        self.assertEqual(
+            previous.op,
+            OpCode.MUL,
+            f"previous_instruction.op_code wrong. got={previous.op.name}, want={OpCode.MUL.name}"
+        ) 
+
+
     def test_functions(self):
         cases = [
             TestCase(
@@ -666,68 +730,49 @@ two;
 
         self.run_compiler_tests(cases)
 
-    def test_compiler_scopes(self):
-        compiler = Compiler()
-        self.assertEqual(compiler.scope_index, 0, f"scope_index wrong. got={compiler.scope_index}, want=0")
-
-        compiler.emit(OpCode.MUL)
-
-        compiler.enter_scope()
-
-        self.assertEqual(compiler.scope_index, 1, f"scope_index wrong. got={compiler.scope_index}, want=1")
-
-        compiler.emit(OpCode.SUB)
-
-        self.assertEqual(
-            len(compiler.scopes[compiler.scope_index].instructions),
-            1,
-            f"instructions length wrong. got={len(compiler.scopes[compiler.scope_index].instructions)}"
-        )
-
-        last = compiler.scopes[compiler.scope_index].last_instruction
-
-        assert last is not None
-
-        self.assertEqual(
-            last.op,
-            OpCode.SUB,
-            f"last_instruction.op_code wrong. got={last.op.name}, want={OpCode.SUB.name}"
-        )
-
-        compiler.leave_scope()
-
-        self.assertEqual(
-            compiler.scope_index,
-            0,
-            f"scope_index wrong. got={compiler.scope_index}, want=0"
-        )
-
-        compiler.emit(OpCode.ADD)
-
-        self.assertEqual(
-            len(compiler.scopes[compiler.scope_index].instructions),
-            2,
-            f"instructions length wrong. got={len(compiler.scopes[compiler.scope_index].instructions)}"
-        )
-
-        last = compiler.scopes[compiler.scope_index].last_instruction
-
-        assert last is not None
-
-        self.assertEqual(
-            last.op,
-            OpCode.ADD,
-            f"last_instruction.op_code wrong. got={last.op.name}, want={OpCode.ADD.name}"
-        )
-
-        previous = compiler.scopes[compiler.scope_index].previous_instruction
-
-        assert previous is not None
-        self.assertEqual(
-            previous.op,
-            OpCode.MUL,
-            f"previous_instruction.op_code wrong. got={previous.op.name}, want={OpCode.MUL.name}"
-        ) 
+    def test_function_calls(self):
+        cases = [
+            TestCase(
+                "fn() { 24 }();",
+                Bytecode(
+                    constants=[
+                        CompiledFunction(Instructions(
+                            make(OpCode.CONSTANT) # 24
+                            + make(OpCode.RETURN_VALUE)
+                        ))
+                    ],
+                    instructions=Instructions(
+                        make(OpCode.CONSTANT, 1) # compiled function
+                        + make(OpCode.CALL)
+                        + make(OpCode.POP)
+                    ),
+                    
+                )
+            ),
+            TestCase(
+                """
+let noArg = fn() { 24 };
+noArg();
+""",
+                Bytecode(
+                    constants=[
+                        Integer(24),
+                        CompiledFunction(Instructions(
+                            make(OpCode.CONSTANT, 0) # 24
+                            + make(OpCode.RETURN_VALUE)
+                        ))
+                    ],
+                    instructions=Instructions(
+                        make(OpCode.CONSTANT, 1) # compiled function
+                        + make(OpCode.SET_GLOBAL, 0)
+                        + make(OpCode.GET_GLOBAL, 0)
+                        + make(OpCode.CALL)
+                        + make(OpCode.POP)
+                    ),
+                    
+                )
+            )
+        ]
 
     def run_compiler_tests(self, cases: list[TestCase]):
         for source, expected in cases:

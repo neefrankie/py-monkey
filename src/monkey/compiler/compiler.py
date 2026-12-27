@@ -18,6 +18,7 @@ from monkey.ast import (
     HashLiteral,
     IndexExpression,
     FunctionLiteral,
+    CallExpression,
 )
 from monkey.object import (
     Object,
@@ -346,6 +347,13 @@ class Compiler:
                 if value is not None:
                     self.compile(value)
                     self.emit(OpCode.RETURN_VALUE)
+
+            case CallExpression(
+                function=function,
+                arguments=arguments
+            ):
+                self.compile(function)
+                self.emit(OpCode.CALL)
 
 
 
