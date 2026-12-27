@@ -6,14 +6,15 @@ from monkey.parser import (
     parse,
 )
 from monkey.object import (
+    Object,
     Integer,
     String,
+    CompiledFunction,
 )
 from monkey.code import (
     make,
     OpCode,
     Instructions,
-    lookup,
 )
 from monkey.compiler import (
     Bytecode,
@@ -236,40 +237,7 @@ class TestCompiler(unittest.TestCase):
 
         self.run_compiler_tests(cases)
 
-    def run_compiler_tests(self, cases: list[TestCase]):
-        for source, expected in cases:
-            with self.subTest(source):
-                program = parse(source)
-                compiler = Compiler()
-                compiler.compile(program)
-
-                actual = compiler.bytecode()
-
-                self.assertEqual(
-                    len(actual.instructions),
-                    len(expected.instructions),
-                    f"wrong instructions length.\ngot={actual.instructions}.\nwant={expected.instructions}"
-                )
-
-                for i, ins in enumerate(expected.instructions):
-                    self.assertEqual(
-                        actual.instructions[i],
-                        ins,
-                        f"wrong instruction at {i}.\ngot={actual.instructions}.\nwant={expected.instructions}"
-                    )
-
-                self.assertEqual(
-                    len(actual.constants),
-                    len(expected.constants),
-                    f"wrong constants length.\ngot={len(actual.constants)}.\nwant={len(expected.constants)}"
-                )
-
-                for i, constant in enumerate(expected.constants):
-                    self.assertEqual(
-                        actual.constants[i],
-                        constant,
-                        f"wrong constant at {i}.\ngot={actual.constants[i]}.\nwant={constant}"
-                    )
+    
 
     def test_conditionals(self):
         cases = [
@@ -606,6 +574,221 @@ two;
         ]
 
         self.run_compiler_tests(cases)
+
+    def test_functions(self):
+        cases = [
+            TestCase(
+                "fn() { return 5 + 10 }",
+                Bytecode(
+                    instructions=Instructions(
+                        make(OpCode.CONSTANT, 2)
+                        + make(OpCode.POP)
+                    ),
+                    constants=[
+                        Integer(5),
+                        Integer(10),
+                        CompiledFunction(
+                            instructions=Instructions(
+                                make(OpCode.CONSTANT, 0)
+                                + make(OpCode.CONSTANT, 1)
+                                + make(OpCode.ADD)
+                                + make(OpCode.RETURN_VALUE)
+                            )
+                        )
+                    ]
+                )
+            ),
+            TestCase(
+                "fn() { 5 + 10 }",
+                Bytecode(
+                    instructions=Instructions(
+                        make(OpCode.CONSTANT, 2)
+                        + make(OpCode.POP)
+                    ),
+                    constants=[
+                        Integer(5),
+                        Integer(10),
+                        CompiledFunction(
+                            instructions=Instructions(
+                                make(OpCode.CONSTANT, 0)
+                                + make(OpCode.CONSTANT, 1)
+                                + make(OpCode.ADD)
+                                + make(OpCode.RETURN_VALUE)
+                            )
+                        )
+                    ]
+                )
+            ),
+            TestCase(
+                "fn() { 1; 2 }",
+                Bytecode(
+                    instructions=Instructions(
+                        make(OpCode.CONSTANT, 2)
+                        + make(OpCode.POP)
+                    ),
+                    constants=[
+                        Integer(1),
+                        Integer(2),
+                        CompiledFunction(
+                            instructions=Instructions(
+                                make(OpCode.CONSTANT, 0)
+                                + make(OpCode.POP)
+                                + make(OpCode.CONSTANT, 1)
+                                + make(OpCode.RETURN_VALUE)
+                            )
+                        )
+                    ]
+                )
+            )
+        ]
+
+        self.run_compiler_tests(cases)
+
+    def test_function_without_return_value(self):
+        cases = [
+            TestCase(
+                "fn() { }",
+                Bytecode(
+                    instructions=Instructions(
+                        make(OpCode.CONSTANT, 0)
+                        + make(OpCode.POP)
+                    ),
+                    constants=[
+                        CompiledFunction(
+                            instructions=Instructions(
+                                make(OpCode.RETURN)
+                            )
+                        )
+                    ]
+                )
+            ),
+        ]
+
+        self.run_compiler_tests(cases)
+
+    def test_compiler_scopes(self):
+        compiler = Compiler()
+        self.assertEqual(compiler.scope_index, 0, f"scope_index wrong. got={compiler.scope_index}, want=0")
+
+        compiler.emit(OpCode.MUL)
+
+        compiler.enter_scope()
+
+        self.assertEqual(compiler.scope_index, 1, f"scope_index wrong. got={compiler.scope_index}, want=1")
+
+        compiler.emit(OpCode.SUB)
+
+        self.assertEqual(
+            len(compiler.scopes[compiler.scope_index].instructions),
+            1,
+            f"instructions length wrong. got={len(compiler.scopes[compiler.scope_index].instructions)}"
+        )
+
+        last = compiler.scopes[compiler.scope_index].last_instruction
+
+        assert last is not None
+
+        self.assertEqual(
+            last.op,
+            OpCode.SUB,
+            f"last_instruction.op_code wrong. got={last.op.name}, want={OpCode.SUB.name}"
+        )
+
+        compiler.leave_scope()
+
+        self.assertEqual(
+            compiler.scope_index,
+            0,
+            f"scope_index wrong. got={compiler.scope_index}, want=0"
+        )
+
+        compiler.emit(OpCode.ADD)
+
+        self.assertEqual(
+            len(compiler.scopes[compiler.scope_index].instructions),
+            2,
+            f"instructions length wrong. got={len(compiler.scopes[compiler.scope_index].instructions)}"
+        )
+
+        last = compiler.scopes[compiler.scope_index].last_instruction
+
+        assert last is not None
+
+        self.assertEqual(
+            last.op,
+            OpCode.ADD,
+            f"last_instruction.op_code wrong. got={last.op.name}, want={OpCode.ADD.name}"
+        )
+
+        previous = compiler.scopes[compiler.scope_index].previous_instruction
+
+        assert previous is not None
+        self.assertEqual(
+            previous.op,
+            OpCode.MUL,
+            f"previous_instruction.op_code wrong. got={previous.op.name}, want={OpCode.MUL.name}"
+        ) 
+
+    def run_compiler_tests(self, cases: list[TestCase]):
+        for source, expected in cases:
+            with self.subTest(source):
+                program = parse(source)
+                compiler = Compiler()
+                compiler.compile(program)
+
+                actual = compiler.bytecode()
+
+                self.expect_instructions(expected.instructions, actual.instructions)
+
+
+                self.expect_constants(expected.constants, actual.constants)
+
+    def expect_instructions(self, expected: Instructions, actual: Instructions):
+        self.assertEqual(
+            len(expected),
+            len(actual),
+            f"wrong instructions length.\nwant={len(expected)}\ngot={len(actual)}."
+        )
+
+        for i, (exp, act) in enumerate(zip(expected, actual)):
+            self.assertEqual(
+                exp,
+                act,
+                f"wrong instruction at {i}.\nwant={expected}.\ngot={actual}"
+            )
+            
+
+    def expect_constants(self, expected: list[Object], actual: list[Object]):
+
+        self.assertEqual(
+            len(expected),
+            len(actual),
+            f"wrong constants length.\nwant={len(expected)}\ngot={len(actual)}."
+        )
+
+        for i, (exp, act) in enumerate(zip(expected, actual)):
+            self.assertEqual(
+                type(exp),
+                type(act),
+                f"constant type mismatch: want={type(exp)}, got={type(act)}"
+            )
+
+            match (exp, act):
+                case (
+                    CompiledFunction(exp_ins),
+                    CompiledFunction(act_ins)
+                ):
+                    self.expect_instructions(exp_ins, act_ins)
+
+                case _:
+                    self.assertEqual(
+                        exp,
+                        act,
+                        f"wrong constant at {i}.\nwant={exp}.\ngot={act}"
+                    )
+
+
+    
 
 
 if __name__ == "__main__":

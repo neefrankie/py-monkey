@@ -24,6 +24,9 @@ class OpCode(IntEnum):
     ARRAY = 18
     HASH = 19
     INDEX = 20
+    CALL = 21
+    RETURN_VALUE = 22
+    RETURN = 23
 
 @dataclass(slots=True)
 class Definition:
@@ -52,6 +55,9 @@ DEFINITIONS = {
     OpCode.ARRAY: Definition('OpArray', [2]),
     OpCode.HASH: Definition('OpHash', [2]),
     OpCode.INDEX: Definition('OpIndex', []),
+    OpCode.CALL: Definition('OpCall', []),
+    OpCode.RETURN_VALUE: Definition('OpReturnValue', []),
+    OpCode.RETURN: Definition('OpReturn', []),
 }
 
 def lookup(op: OpCode) -> Definition:
