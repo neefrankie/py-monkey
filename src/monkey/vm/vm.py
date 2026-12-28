@@ -28,6 +28,7 @@ from .errors import (
     UnknownOperatorError,
     UnusableHashKeyError,
     UnsupportedIndexError,
+    NotFnError,
 )
 from .frame import Frame
 
@@ -224,6 +225,30 @@ class VM:
                     left = self.pop()
 
                     self.execute_index_expression(left, index)
+
+                case OpCode.CALL:
+                    fn = self.stack[self.sp - 1]
+                    if not isinstance(fn, CompiledFunction):
+                        raise NotFnError()
+
+
+                    frame = Frame(fn)
+                    self.push_frame(frame)
+
+                case OpCode.RETURN_VALUE:
+                    return_value = self.pop()
+
+                    self.pop_frame()
+                    self.pop() # CompiledFunction
+
+                    self.push(return_value)
+
+                case OpCode.RETURN:
+                    self.pop_frame()
+                    self.pop()
+
+                    self.push(NULL)
+
 
 
     def execute_index_expression(self, left: Object, index: Object):

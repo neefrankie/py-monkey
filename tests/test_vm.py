@@ -405,6 +405,98 @@ class TestVM(unittest.TestCase):
             )
         ]
 
+        self.run_vm_tests(cases)
+
+    def test_calling_functions(self):
+        cases = [
+            TestCase(
+                """
+let fivePlusTen = fn() { 5 + 10;};
+fivePlusTen();
+""",
+                Integer(15)
+            )
+        ]
+
+        self.run_vm_tests(cases)
+
+    def test_calling_functions_without_arguments(self):
+        cases = [
+            TestCase(
+                """
+let one = fn() { 1; };
+let two = fn() { 2; };
+one() + two();
+""",
+                Integer(3)
+            ),
+            TestCase(
+                """
+let a = fn() { 1 };
+let b = fn() { a() + 1 };
+let c = fn() { b() + 1 };
+c();
+""",
+                Integer(3)
+            ),
+        ]
+
+        self.run_vm_tests(cases)
+
+    def test_functions_with_return_statement(self):
+        cases = [
+            TestCase(
+                """
+let earlyExit = fn() { return 99; 100; };
+earlyExit();
+""",
+                Integer(99),
+            ),
+            TestCase(
+                """
+let earlyExit = fn() { return 99; return 100; }
+earlyExit();
+""",
+                Integer(99),
+            ),
+        ]
+
+        self.run_vm_tests(cases)
+
+    def test_function_without_return_value(self):
+        cases = [
+            TestCase(
+                """
+let noReturn = fn() { };
+noReturn(); 
+""",
+                NULL,
+            ),
+            TestCase(
+                """
+let noReturn = fn() { };
+let noReturnTwo = fn() { noReturn(); };
+noReturn();
+noReturnTwo();
+""",
+                NULL
+            ),
+        ]
+
+        self.run_vm_tests(cases)
+
+    def test_first_class_functions(self):
+        cases = [
+            TestCase(
+                """
+let returnsOne = fn() { 1; };
+let returnsOneReturner = fn() { returnsOne; };
+returnsOneReturner()();
+""",
+                Integer(1)
+            ),
+        ]
+
     def run_vm_tests(self, cases: list[TestCase]):
         for source, expected in cases:
             with self.subTest(source):

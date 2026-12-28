@@ -34,3 +34,7 @@ class UnusableHashKeyError(VMError):
 class UnsupportedIndexError(VMError):
     def __init__(self, index_type: str) -> None:
         super().__init__(f"index operator not supported: {index_type}")
+
+class NotFnError(VMError):
+    def __init__(self) -> None:
+        super().__init__("calling non-function")
