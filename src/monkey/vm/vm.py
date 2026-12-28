@@ -11,68 +11,53 @@ from monkey.object import (
     HashKey,
     HashPair,
     Hash,
+    CompiledFunction,
 )
 from monkey.code import (
-    Instructions,
     OpCode,
-    read_uint16,
 )
 from monkey.compiler import (
     Bytecode,
 )
+from .errors import (
+    StackOverflowError,
+    StackUnderflowError,
+    UnsupportedBinaryTypeError,
+    UnsupportedUnaryTypeError,
+    UnknownIntOperatorError,
+    UnknownOperatorError,
+    UnusableHashKeyError,
+    UnsupportedIndexError,
+)
+from .frame import Frame
 
 STACK_SIZE = 2048
 GLOBALS_SIZE = 65536
+MAX_FRAMES = 1024
 
 TRUE = Boolean(True)
 FALSE = Boolean(False)
 NULL = Null()
 
-class VMError(Exception):
-    pass
-
-class StackOverflowError(VMError):
-
-    def __init__(self) -> None:
-        super().__init__("stack overflow")
-
-class StackUnderflowError(VMError):
-
-    def __init__(self) -> None:
-        super().__init__("stack underflow")
-
-class UnsupportedBinaryTypeError(VMError):
-    def __init__(self, left: str, right: str) -> None:
-        super().__init__(f"unsupported types for binary operation: {left} {right}")
-
-class UnsupportedUnaryTypeError(VMError):
-    def __init__(self, operator: str) -> None:
-        super().__init__(f"unsupported type for unary operation: {operator}")
-
-class UnknownIntOperatorError(VMError):
-    def __init__(self, operator: str) -> None:
-        super().__init__(f"unknown integer operator: {operator}")
-
-class UnknownOperatorError(VMError):
-    def __init__(self, operator: str, left_type: str, right_type: str) -> None:
-        super().__init__(f"unknown operator: {operator} ({left_type} {right_type})")
-
-class UnusableHashKeyError(VMError):
-    def __init__(self, key_type: str):
-        super().__init__(f"unusable as hash key: {key_type}")
-
-class UnsupportedIndexError(VMError):
-    def __init__(self, index_type: str) -> None:
-        super().__init__(f"index operator not supported: {index_type}")
-
 class VM:
 
     def __init__(self, bytecode: Bytecode):
-        self.instructions: Instructions = bytecode.instructions
+
         self.constants: list[Object] = bytecode.constants
+
         self.stack: list[Object | None] = [None] * STACK_SIZE
         self.sp = 0
+
         self.globals: list[Object | None] = [None] * GLOBALS_SIZE
+
+        main_fn = CompiledFunction(
+            instructions=bytecode.instructions,
+        )
+        main_frame = Frame(fn=main_fn)
+
+        self.frames: list[Frame] = [main_frame]
+
+        
 
     def with_globals_store(self, s: list[Object | None]):
         self.globals = s
@@ -87,6 +72,16 @@ class VM:
     @property
     def last_popped_elem(self) -> Object | None:
         return self.stack[self.sp]
+
+    @property
+    def current_frame(self) -> Frame:
+        return self.frames[- 1]
+
+    def push_frame(self, f: Frame):
+        self.frames.append(f)
+
+    def pop_frame(self):
+        return self.frames.pop()
 
     def push(self, o: Object):
         if self.sp >= STACK_SIZE:
@@ -115,14 +110,20 @@ class VM:
             UnsupportedBinaryTypeError
             UnknownIntOperatorError
         """
-        ip = 0
-        while ip < len(self.instructions):
-            op = OpCode(self.instructions[ip])
+
+        # while ip < len(self.instructions):
+        while self.current_frame.pointer_is_valid:
+            # self.current_frame.ip += 1
+            self.current_frame.advance()
+            ip = self.current_frame.ip
+            op = self.current_frame.read_op(ip)
 
             match op:
                 case OpCode.CONSTANT:
-                    const_idx = read_uint16(self.instructions, ip + 1)
-                    ip += 2
+                    const_idx = self.current_frame.read_uint16(ip + 1)
+                    self.current_frame.advance(2)
+                    # const_idx = read_uint16(self.instructions, ip + 1)
+                    # ip += 2
                     self.push(self.constants[const_idx])
                 case (
                     OpCode.ADD
@@ -155,40 +156,53 @@ class VM:
                     self.pop()
 
                 case OpCode.JUMP_NOT_TRUTHY:
-                    pos = read_uint16(self.instructions, ip + 1)
-                    ip += 2 # before consequence
+                    # pos = read_uint16(self.instructions, ip + 1)
+                    # ip += 2 # before consequence
+                    pos = self.current_frame.read_uint16(ip + 1)
+                    self.current_frame.advance(2)
 
                     condition = self.pop() # dondition could be Object Null.
                     if not is_truthy(condition):
-                        ip = pos - 1 # before alternative
+                        # ip = pos - 1 # before alternative
+                        self.current_frame.ip = pos - 1
 
                 case OpCode.JUMP:
                     # offset to jump to.
-                    pos = read_uint16(self.instructions, ip + 1)
-                    ip = pos - 1 # move one step back so that ip += 1 could move properly to target instruction.
+                    # pos = read_uint16(self.instructions, ip + 1)
+                    # ip = pos - 1 # move one step back so that ip += 1 could move properly to target instruction.
+
+                    pos = self.current_frame.read_uint16(ip + 1) # index in current instructions.
+                    self.current_frame.move_to(pos - 1)
 
                 case OpCode.NULL:
                     self.push(NULL)
 
                 case OpCode.SET_GLOBAL:
                     # the let statement.
-                    global_index = read_uint16(self.instructions, ip + 1) # identifier's index.
-                    ip += 2
+                    # global_index = read_uint16(self.instructions, ip + 1) # identifier's index.
+                    # ip += 2
+                    global_index = self.current_frame.read_uint16(ip + 1)
+                    self.current_frame.advance(2)
                     # Maps identifier name (as int) to its value.
                     self.globals[global_index] = self.pop()
 
                 case OpCode.GET_GLOBAL:
                     # handle the identifier node.
-                    global_index = read_uint16(self.instructions, ip + 1) # identifier's index.
-                    ip += 2
+                    # global_index = read_uint16(self.instructions, ip + 1) # identifier's index.
+                    # ip += 2
+                    global_index = self.current_frame.read_uint16(ip + 1)
+                    self.current_frame.advance(2)
+
                     # Maps identifier name (as int) to its value.
                     val = self.globals[global_index]
                     assert val is not None # compiler ensured this won't be none.
                     self.push(val)
 
                 case OpCode.ARRAY:
-                    num_elements = read_uint16(self.instructions, ip + 1)
-                    ip += 2
+                    # num_elements = read_uint16(self.instructions, ip + 1)
+                    # ip += 2
+                    num_elements = self.current_frame.read_uint16(ip + 1)
+                    self.current_frame.advance(2)
 
                     arr = self.build_array(self.sp - num_elements, self.sp)
                     self.sp -= num_elements
@@ -196,8 +210,11 @@ class VM:
                     self.push(arr)
 
                 case OpCode.HASH:
-                    num_elements = read_uint16(self.instructions, ip + 1)
-                    ip += 2
+                    # num_elements = read_uint16(self.instructions, ip + 1)
+                    # ip += 2
+                    num_elements = self.current_frame.read_uint16(ip + 1)
+                    self.current_frame.advance(2)
+
                     hash_obj = self.build_hash(self.sp - num_elements, self.sp)
                     self.sp -= num_elements
                     self.push(hash_obj)
@@ -208,7 +225,6 @@ class VM:
 
                     self.execute_index_expression(left, index)
 
-            ip += 1
 
     def execute_index_expression(self, left: Object, index: Object):
         match (left, index):
