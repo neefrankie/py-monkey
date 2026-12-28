@@ -1,4 +1,4 @@
-from typing import NamedTuple
+from typing import NamedTuple, Sequence
 import unittest
 
 
@@ -76,82 +76,6 @@ class TestVM(unittest.TestCase):
                 Integer(60)
             ),
             (
-                "true",
-                Boolean(True)
-            ),
-            (
-                "false",
-                Boolean(False)
-            ),
-            (
-                "1 < 2",
-                Boolean(True)
-            ),
-            (
-                "1 > 2",
-                Boolean(False)
-            ),
-            (
-                "1 < 1",
-                Boolean(False)
-            ),
-            (
-                "1 > 2",
-                Boolean(False)
-            ),
-            (
-                "1 == 1",
-                Boolean(True)
-            ),
-            (
-                "1 != 1",
-                Boolean(False)
-            ),
-            (
-                "1 == 2",
-                Boolean(False)
-            ),
-            (
-                "1 != 2",
-                Boolean(True)
-            ),
-            (
-                "true == true",
-                Boolean(True)
-            ),
-            (
-                "false == false",
-                Boolean(True)
-            ),
-            (
-                "true == false",
-                Boolean(False)
-            ),
-            (
-                "true != false",
-                Boolean(True)
-            ),
-            (
-                "false != true",
-                Boolean(True)
-            ),
-            (
-                "(1 < 2) == true",
-                Boolean(True)
-            ),
-            (
-                "(1 < 2) == false",
-                Boolean(False)
-            ),
-            (
-                "(1 > 2) == true",
-                Boolean(False)
-            ),
-            (
-                "(1 > 2) == false",
-                Boolean(True)
-            ),
-            (
                 "-5",
                 Integer(-5),
             ),
@@ -167,30 +91,8 @@ class TestVM(unittest.TestCase):
                 "(5 + 10 * 2 + 15 / 3) * 2 + -10",
                 Integer(50),
             ),
-            (
-                "!true",
-                Boolean(False),
-            ),
-            (
-                "!false",
-                Boolean(True),
-            ),
-            (
-                "!5",
-                Boolean(False),
-            ),
-            (
-                "!!true",
-                Boolean(True),
-            ),
-            (
-                "!!false",
-                Boolean(False),
-            ),
-            (
-                "!!5",
-                Boolean(True),
-            ),
+
+            
             
         ]
 
@@ -208,6 +110,106 @@ class TestVM(unittest.TestCase):
 
     def test_boolean_expressions(self):
         cases = [
+            TestCase(
+                "true",
+                Boolean(True)
+            ),
+            TestCase(
+                "false",
+                Boolean(False)
+            ),
+            TestCase(
+                "1 < 2",
+                Boolean(True)
+            ),
+            TestCase(
+                "1 > 2",
+                Boolean(False)
+            ),
+            TestCase(
+                "1 < 1",
+                Boolean(False)
+            ),
+            TestCase(
+                "1 > 2",
+                Boolean(False)
+            ),
+            TestCase(
+                "1 == 1",
+                Boolean(True)
+            ),
+            TestCase(
+                "1 != 1",
+                Boolean(False)
+            ),
+            TestCase(
+                "1 == 2",
+                Boolean(False)
+            ),
+            TestCase(
+                "1 != 2",
+                Boolean(True)
+            ),
+            TestCase(
+                "true == true",
+                Boolean(True)
+            ),
+            TestCase(
+                "false == false",
+                Boolean(True)
+            ),
+            TestCase(
+                "true == false",
+                Boolean(False)
+            ),
+            TestCase(
+                "true != false",
+                Boolean(True)
+            ),
+            TestCase(
+                "false != true",
+                Boolean(True)
+            ),
+            TestCase(
+                "(1 < 2) == true",
+                Boolean(True)
+            ),
+            TestCase(
+                "(1 < 2) == false",
+                Boolean(False)
+            ),
+            TestCase(
+                "(1 > 2) == true",
+                Boolean(False)
+            ),
+            TestCase(
+                "(1 > 2) == false",
+                Boolean(True)
+            ),
+            TestCase(
+                "!true",
+                Boolean(False),
+            ),
+            TestCase(
+                "!false",
+                Boolean(True),
+            ),
+            TestCase(
+                "!5",
+                Boolean(False),
+            ),
+            TestCase(
+                "!!true",
+                Boolean(True),
+            ),
+            TestCase(
+                "!!false",
+                Boolean(False),
+            ),
+            TestCase(
+                "!!5",
+                Boolean(True),
+            ),
             TestCase(
                 "!(if (false) { 5;})", # not null
                 Boolean(True)
@@ -497,6 +499,8 @@ returnsOneReturner()();
             ),
         ]
 
+        self.run_vm_tests(cases)
+
     def run_vm_tests(self, cases: list[TestCase]):
         for source, expected in cases:
             with self.subTest(source):
@@ -510,26 +514,66 @@ returnsOneReturner()();
 
                 self.assertEqual(vm.last_popped_elem, expected, f'want={expected}, got={vm.last_popped_elem}')
 
-    def check_expected_object(self, expected: Object, actual: Object):
+                last_popped_elem = vm.last_popped_elem
+
+                assert last_popped_elem is not None
+
+                self.expect_object(
+                    expected,
+                    last_popped_elem
+                )
+
+    def expect_object(
+            self,
+            expected: Object,
+            actual: Object
+        ):
         match (expected, actual):
+
             case (
-                Hash(expected_pairs),
-                Hash(actual_pairs)
+                Integer(exp_int),
+                Integer(got_int),
             ):
-                if len(expected_pairs) != len(actual_pairs):
-                    self.fail(f"hash has wrong number of Pairs. want={len(expected_pairs)}, got={len(actual_pairs)}")
+                self.assertEqual(
+                    got_int,
+                    exp_int,
+                    f"integer object has wrong value. got={got_int}, want={exp_int}"
+                )
 
-                for expected_key, expected_pair in expected_pairs.items():
-                    actual_pair = actual_pairs.get(expected_key, None)
-                    if actual_pair is None:
-                        self.fail(f"no pair for given key: {expected_key}")
+            case (
+                Boolean(exp_bool),
+                Boolean(got_bool),
+            ):
+                self.assertEqual(
+                    got_bool,
+                    exp_bool,
+                    f"boolean object has wrong value. got={got_bool}, want={exp_bool}"
+                )
 
-                    self.assertEqual(
-                        actual_pair.value,
-                        expected_pair.value
-                    )
+            case (
+                String(exp_str),
+                String(got_str),
+            ):
+                self.assertEqual(
+                    got_str,
+                    exp_str,
+                    f"string object has wrong value. got={got_str}, want={exp_str}"
+                )
 
-                
+            case (
+                Array(),
+                Array(),
+            ):
+                self.expect_array(
+                    expected.elements,
+                    actual.elements,
+                )
+
+            case (
+                Hash(),
+                Hash()
+            ):
+                self.expect_object(expected, actual)
 
             case _:
                 self.assertEqual(
@@ -537,6 +581,39 @@ returnsOneReturner()();
                     expected,
                     f'want={expected}, got={actual}'
                 )
+
+    def expect_array(self, expected: Sequence[object], actual: Sequence[object]):
+
+        self.assertEqual(
+            len(actual),
+            len(expected),
+            f"wrong num of elements. want={len(expected)}, got={actual}"
+        )
+        
+        for i, (exp, got) in enumerate(zip(expected, actual)):
+            self.assertEqual(
+                got,
+                exp,
+                f"array element mismatch at {i}\nwant={exp}, got={got}"
+            )
+
+    def expect_hash(self, expected: Hash, actual: Hash):
+
+        self.assertEqual(
+            len(expected.pairs),
+            len(actual.pairs),
+            f"hash has wrong number of Pairs. want={len(expected.pairs)}, got={len(actual.pairs)}"
+        )
+
+        for expected_key, expected_pair in expected.pairs.items():
+            got_pair = actual.pairs.get(expected_key, None)
+            if got_pair is None:
+                self.fail(f"no pair for given key: {expected_key}")
+
+            self.assertEqual(
+                got_pair.value,
+                expected_pair.value
+            )
 
                 
 

@@ -106,6 +106,28 @@ class TestCompiler(unittest.TestCase):
                 ),
             ),
             TestCase(
+                "-1",
+                Bytecode(
+                    instructions=Instructions(
+                        make(OpCode.CONSTANT, 0)
+                        + make(OpCode.MINUS)
+                        + make(OpCode.POP),
+                    ),
+                    constants=[
+                        Integer(1)
+                    ]
+                ),
+            ),
+
+
+            
+        ]
+
+        self.run_compiler_tests(cases)
+
+    def test_boolean_expressions(self):
+        cases = [
+            TestCase(
                 "true",
                 Bytecode(
                     instructions=Instructions(
@@ -210,19 +232,6 @@ class TestCompiler(unittest.TestCase):
                 ),
             ),
             TestCase(
-                "-1",
-                Bytecode(
-                    instructions=Instructions(
-                        make(OpCode.CONSTANT, 0)
-                        + make(OpCode.MINUS)
-                        + make(OpCode.POP),
-                    ),
-                    constants=[
-                        Integer(1)
-                    ]
-                ),
-            ),
-            TestCase(
                 "!true",
                 Bytecode(
                     instructions=Instructions(
@@ -236,8 +245,6 @@ class TestCompiler(unittest.TestCase):
         ]
 
         self.run_compiler_tests(cases)
-
-    
 
     def test_conditionals(self):
         cases = [
@@ -735,18 +742,18 @@ two;
             TestCase(
                 "fn() { 24 }();",
                 Bytecode(
-                    constants=[
-                        CompiledFunction(Instructions(
-                            make(OpCode.CONSTANT) # 24
-                            + make(OpCode.RETURN_VALUE)
-                        ))
-                    ],
                     instructions=Instructions(
                         make(OpCode.CONSTANT, 1) # compiled function
                         + make(OpCode.CALL)
                         + make(OpCode.POP)
                     ),
-                    
+                    constants=[
+                        Integer(24),
+                        CompiledFunction(Instructions(
+                            make(OpCode.CONSTANT) # 24
+                            + make(OpCode.RETURN_VALUE)
+                        ))
+                    ],
                 )
             ),
             TestCase(
@@ -755,13 +762,6 @@ let noArg = fn() { 24 };
 noArg();
 """,
                 Bytecode(
-                    constants=[
-                        Integer(24),
-                        CompiledFunction(Instructions(
-                            make(OpCode.CONSTANT, 0) # 24
-                            + make(OpCode.RETURN_VALUE)
-                        ))
-                    ],
                     instructions=Instructions(
                         make(OpCode.CONSTANT, 1) # compiled function
                         + make(OpCode.SET_GLOBAL, 0)
@@ -769,10 +769,18 @@ noArg();
                         + make(OpCode.CALL)
                         + make(OpCode.POP)
                     ),
-                    
+                    constants=[
+                        Integer(24),
+                        CompiledFunction(Instructions(
+                            make(OpCode.CONSTANT, 0) # 24
+                            + make(OpCode.RETURN_VALUE)
+                        ))
+                    ],
                 )
             )
         ]
+
+        self.run_compiler_tests(cases)
 
     def run_compiler_tests(self, cases: list[TestCase]):
         for source, expected in cases:
@@ -811,25 +819,48 @@ noArg();
             f"wrong constants length.\nwant={len(expected)}\ngot={len(actual)}."
         )
 
-        for i, (exp, act) in enumerate(zip(expected, actual)):
+        for i, (exp, got) in enumerate(zip(expected, actual)):
             self.assertEqual(
                 type(exp),
-                type(act),
-                f"constant type mismatch: want={type(exp)}, got={type(act)}"
+                type(got),
+                f"constant type mismatch: want={type(exp)}, got={type(got)}"
             )
 
-            match (exp, act):
+            match (exp, got):
+                case (
+                    Integer(value=exp_int),
+                    Integer(value=got_int),
+                ):
+                    self.assertEqual(
+                        got_int,
+                        exp_int,
+                        f"constant {i} - integer object has wrong value. got={got_int}, want={exp_int}"
+                    )
+
+                case (
+                    String(exp_str),
+                    String(got_str),
+                ):
+                    self.assertEqual(
+                        got_str,
+                        exp_str,
+                        f"constant {i} - string object has wrong value. got={got_str}, want={exp_str}"
+                    )
+                    
+                    
                 case (
                     CompiledFunction(exp_ins),
                     CompiledFunction(act_ins)
                 ):
                     self.expect_instructions(exp_ins, act_ins)
 
+                
+
                 case _:
                     self.assertEqual(
                         exp,
-                        act,
-                        f"wrong constant at {i}.\nwant={exp}.\ngot={act}"
+                        got,
+                        f"wrong constant at {i}.\nwant={exp}.\ngot={got}"
                     )
 
 

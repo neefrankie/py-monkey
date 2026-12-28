@@ -1,3 +1,4 @@
+from typing import NamedTuple
 import unittest
 
 from monkey.code import (
@@ -5,7 +6,19 @@ from monkey.code import (
     OpCode,
     Instructions,
     lookup,
+    read_operands,
 )
+
+class MakeCase(NamedTuple):
+    op: OpCode
+    operands: list[int]
+    expected: bytes
+
+class ReadCase(NamedTuple):
+    op: OpCode
+    operands: list[int]
+    bytes_read: int
+
 
 class TestByteCode(unittest.TestCase):
 
@@ -15,20 +28,33 @@ class TestByteCode(unittest.TestCase):
 
     def test_make(self):
         cases = [
-            (
-                (OpCode.CONSTANT, [65534]),
+            MakeCase(
+                OpCode.CONSTANT,
+                [65534],
                 bytes([OpCode.CONSTANT, 255, 254])
             ),
-            (
-                (OpCode.ADD, []),
+            MakeCase(
+                (OpCode.ADD),
+                [],
                 bytes([OpCode.ADD])
             )
         ]
 
-        for args, expected in cases:
-            instruction = make(args[0], *args[1])
+        for op, operands, expected in cases:
+            instruction = make(op, *operands)
 
-            self.assertEqual(instruction, expected)
+            self.assertEqual(
+                len(instruction),
+                len(expected),
+                f"instruciton has wrong length. want={len(expected)}, got={len(instruction)}"
+            )
+
+            for i, (exp, got) in enumerate(zip(expected, instruction)):
+                self.assertEqual(
+                    got,
+                    exp,
+                    f"wrong byte at pos {i}. want={exp:d}, got={got:d}"
+                )
 
     def test_instructions_string(self):
         cases = [
@@ -44,7 +70,39 @@ class TestByteCode(unittest.TestCase):
         ]
 
         for ins, expected in cases:
-            self.assertEqual(str(Instructions(ins)), expected)
+            self.assertEqual(
+                str(Instructions(ins)),
+                expected,
+                f"instruction wrongly formatted.\nwant={expected}\ngot={str(Instructions(ins))}"
+            )
+
+    def test_read_operands(self):
+        cases = [
+            ReadCase(
+                OpCode.CONSTANT,
+                [65535],
+                2
+            )
+        ]
+
+        for op, operands, bytes_read in cases:
+            instruction = make(op, *operands)
+            defn = lookup(op)
+            operands_read, n = read_operands(defn, instruction[1:])
+
+            self.assertEqual(
+                n,
+                bytes_read,
+                f"n wrong. want={bytes_read}, got={n}"
+            )
+
+            for i, (want, got) in enumerate(zip(operands, operands_read)):
+                self.assertEqual(
+                    got,
+                    want,
+                    f"operand wrong. want={want}, got={got}"
+                )
+
 
 
 if __name__ == '__main__':
