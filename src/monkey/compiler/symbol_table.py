@@ -4,6 +4,7 @@ from enum import Enum
 
 class SymbolScope(Enum):
     GLOBAL = "GLOBAL"
+    LOCAL = "LOCAL"
 
 @dataclass(slots=True)
 class Symbol:
@@ -16,11 +17,20 @@ class SymbolTable:
     SymbolTable is a mapping from string name to int id.
     """
     def __init__(self):
+        self.outer: SymbolTable | None = None
+
         self.store: dict[str, Symbol] = {}
         self.num_definitions: int = 0
 
+    @classmethod
+    def new_enclosed(cls, outer: "SymbolTable"):
+        s = cls()
+        s.outer = outer
+        return s
+
     def define(self, name: str) -> Symbol:
-        symbol = Symbol(name, SymbolScope.GLOBAL, self.num_definitions)
+        scope = SymbolScope.GLOBAL if self.outer is None else SymbolScope.LOCAL
+        symbol = Symbol(name, scope, self.num_definitions)
         self.store[name] = symbol
         self.num_definitions += 1
         return symbol
@@ -29,4 +39,8 @@ class SymbolTable:
         symbol = self.store.get(name)
         if symbol:
             return symbol
+
+        if self.outer is not None:
+            return self.outer.resolve(name)
+        
         return None

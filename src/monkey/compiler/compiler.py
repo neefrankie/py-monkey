@@ -34,6 +34,7 @@ from monkey.code import (
 
 from .symbol_table import (
     SymbolTable,
+    SymbolScope,
 )
 from .error import (
     UnknownOperatorError,
@@ -105,10 +106,15 @@ class Compiler:
         self.scopes.append(scope)
         self.scope_index += 1
 
+        self.symbol_table = SymbolTable.new_enclosed(self.symbol_table)
+
     def leave_scope(self):
         instructions = self.current_instructions
         self.scopes.pop()
         self.scope_index -= 1
+
+        if self.symbol_table.outer is not None:
+            self.symbol_table = self.symbol_table.outer
 
         return Instructions(instructions)
 
@@ -139,13 +145,20 @@ class Compiler:
                 self.compile(value)
                 # Swap name to an integer
                 symbol = self.symbol_table.define(name.value)
-                self.emit(OpCode.SET_GLOBAL, symbol.index)
+                if symbol.scope == SymbolScope.GLOBAL:
+                    self.emit(OpCode.SET_GLOBAL, symbol.index)
+                else:
+                    self.emit(OpCode.SET_LOCAL, symbol.index)
 
             case Identifier(value=value):
                 symbol = self.symbol_table.resolve(value)
                 if symbol is None:
                     raise UndefinedVariableError(value)
-                self.emit(OpCode.GET_GLOBAL, symbol.index)
+                
+                if symbol.scope == SymbolScope.GLOBAL:
+                    self.emit(OpCode.GET_GLOBAL, symbol.index)
+                else:
+                    self.emit(OpCode.GET_LOCAL, symbol.index)
 
             case PrefixExpression(
                 operator=operator,

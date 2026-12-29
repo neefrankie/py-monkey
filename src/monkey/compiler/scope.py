@@ -8,7 +8,7 @@ from monkey.code import (
 
 @dataclass(slots=True)
 class EmittedInstruction:
-    op: OpCode
+    op_code: OpCode
     pos: int
 
 @dataclass(slots=True)
@@ -24,7 +24,7 @@ class CompilationScope:
     def last_instruction_is(self, op: OpCode) -> bool:
         return (
             self.last_instruction is not None 
-            and self.last_instruction.op == op
+            and self.last_instruction.op_code == op
         )
 
     def remove_last_pop(self):
@@ -38,7 +38,7 @@ class CompilationScope:
 
     def replace_last_op(self, op: OpCode):
         if self.last_instruction:
-            self.last_instruction.op = op
+            self.last_instruction.op_code = op
 
     def change_operand(self, op_pos: int, operand: int):
         op = OpCode(self.instructions[op_pos])

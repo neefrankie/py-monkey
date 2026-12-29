@@ -584,13 +584,22 @@ two;
 
     def test_compiler_scopes(self):
         compiler = Compiler()
-        self.assertEqual(compiler.scope_index, 0, f"scope_index wrong. got={compiler.scope_index}, want=0")
+        self.assertEqual(
+            compiler.scope_index,
+            0,
+            f"scope_index wrong. got={compiler.scope_index}, want=0"
+        )
+        global_symbol_table = compiler.symbol_table
 
         compiler.emit(OpCode.MUL)
 
         compiler.enter_scope()
 
-        self.assertEqual(compiler.scope_index, 1, f"scope_index wrong. got={compiler.scope_index}, want=1")
+        self.assertEqual(
+            compiler.scope_index,
+            1,
+            f"scope_index wrong. got={compiler.scope_index}, want=1"
+        )
 
         compiler.emit(OpCode.SUB)
 
@@ -605,9 +614,15 @@ two;
         assert last is not None
 
         self.assertEqual(
-            last.op,
+            last.op_code,
             OpCode.SUB,
-            f"last_instruction.op_code wrong. got={last.op.name}, want={OpCode.SUB.name}"
+            f"last_instruction.op_code wrong. got={last.op_code.name}, want={OpCode.SUB.name}"
+        )
+
+        self.assertEqual(
+            compiler.symbol_table.outer,
+            global_symbol_table,
+            f"lastInstruction.OpCode wrong. got={last.op_code.name}, want={OpCode.SUB.name}"
         )
 
         compiler.leave_scope()
@@ -616,6 +631,17 @@ two;
             compiler.scope_index,
             0,
             f"scope_index wrong. got={compiler.scope_index}, want=0"
+        )
+
+        self.assertEqual(
+            compiler.symbol_table,
+            global_symbol_table,
+            f"compiler did not restore global symbol table"
+        )
+
+        self.assertIsNone(
+            compiler.symbol_table.outer,
+            f"compiler modified global symbol table incorrectly"
         )
 
         compiler.emit(OpCode.ADD)
@@ -631,18 +657,18 @@ two;
         assert last is not None
 
         self.assertEqual(
-            last.op,
+            last.op_code,
             OpCode.ADD,
-            f"last_instruction.op_code wrong. got={last.op.name}, want={OpCode.ADD.name}"
+            f"last_instruction.op_code wrong. got={last.op_code.name}, want={OpCode.ADD.name}"
         )
 
         previous = compiler.scopes[compiler.scope_index].previous_instruction
 
         assert previous is not None
         self.assertEqual(
-            previous.op,
+            previous.op_code,
             OpCode.MUL,
-            f"previous_instruction.op_code wrong. got={previous.op.name}, want={OpCode.MUL.name}"
+            f"previous_instruction.op_code wrong. got={previous.op_code.name}, want={OpCode.MUL.name}"
         ) 
 
 
@@ -782,6 +808,84 @@ noArg();
 
         self.run_compiler_tests(cases)
 
+    def test_let_statement_scopes(self):
+        cases = [
+            TestCase(
+                """
+let num = 55;
+fn() { num }
+""",
+                Bytecode(
+                    instructions=Instructions(
+                        make(OpCode.CONSTANT, 0)
+                        + make(OpCode.SET_GLOBAL, 0)
+                        + make(OpCode.CONSTANT, 1)
+                        + make(OpCode.POP)
+                    ),
+                    constants=[
+                        Integer(55),
+                        CompiledFunction(Instructions(
+                            make(OpCode.GET_GLOBAL, 0)
+                            + make(OpCode.RETURN_VALUE)
+                        ))
+                    ]
+                )
+            ),
+            TestCase(
+                """
+fn() {
+    let num = 55;
+    num
+}
+""",
+                Bytecode(
+                    instructions=Instructions(
+                        make(OpCode.CONSTANT, 1)
+                        + make(OpCode.POP)
+                    ),
+                    constants=[
+                        Integer(55),
+                        CompiledFunction(Instructions(
+                            make(OpCode.CONSTANT, 0)
+                            + make(OpCode.SET_LOCAL, 0)
+                            + make(OpCode.GET_LOCAL, 0)
+                            + make(OpCode.RETURN_VALUE)
+                        ))
+                    ]
+                )
+            ),
+            TestCase(
+                """
+fn() {
+    let a = 55;
+    let b = 77;
+    a+b
+}
+""",
+                Bytecode(
+                    instructions=Instructions(
+                        make(OpCode.CONSTANT, 2)
+                        + make(OpCode.POP)
+                    ),
+                    constants=[
+                        Integer(55),
+                        Integer(77),
+                        CompiledFunction(Instructions(
+                            make(OpCode.CONSTANT, 0)
+                            + make(OpCode.SET_LOCAL, 0)
+                            + make(OpCode.CONSTANT, 1)
+                            + make(OpCode.SET_LOCAL, 1)
+                            + make(OpCode.GET_LOCAL, 0)
+                            + make(OpCode.GET_LOCAL, 1)
+                            + make(OpCode.ADD)
+                            + make(OpCode.RETURN_VALUE)
+                        ))
+                    ]
+                )
+            )
+        ]
+        self.run_compiler_tests(cases)
+
     def run_compiler_tests(self, cases: list[TestCase]):
         for source, expected in cases:
             with self.subTest(source):
@@ -850,9 +954,9 @@ noArg();
                     
                 case (
                     CompiledFunction(exp_ins),
-                    CompiledFunction(act_ins)
+                    CompiledFunction(got_ins)
                 ):
-                    self.expect_instructions(exp_ins, act_ins)
+                    self.expect_instructions(exp_ins, got_ins)
 
                 
 
