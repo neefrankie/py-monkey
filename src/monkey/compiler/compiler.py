@@ -324,7 +324,12 @@ class Compiler:
                 arguments=arguments
             ):
                 self.compile(function)
-                self.emit(OpCode.CALL)
+                
+
+                for a in arguments:
+                    self.compile(a)
+
+                self.emit(OpCode.CALL, len(arguments))
 
 
 

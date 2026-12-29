@@ -209,6 +209,7 @@ class VM:
                     self.execute_index_expression(left, index)
 
                 case OpCode.CALL:
+                    self.current_frame.advance()
                     # Create a new instruction frame for a function.
                     # 'myFn()' workflow:
                     # function name -> GET_GLOBAL -> push compiled function on stack;

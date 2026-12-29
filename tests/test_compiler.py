@@ -774,13 +774,13 @@ two;
                 Bytecode(
                     instructions=Instructions(
                         make(OpCode.CONSTANT, 1) # compiled function
-                        + make(OpCode.CALL)
+                        + make(OpCode.CALL, 0)
                         + make(OpCode.POP)
                     ),
                     constants=[
                         Integer(24),
                         CompiledFunction(Instructions(
-                            make(OpCode.CONSTANT) # 24
+                            make(OpCode.CONSTANT, 0) # 24
                             + make(OpCode.RETURN_VALUE)
                         ), 0)
                     ],
@@ -796,7 +796,7 @@ noArg();
                         make(OpCode.CONSTANT, 1) # compiled function
                         + make(OpCode.SET_GLOBAL, 0) # let
                         + make(OpCode.GET_GLOBAL, 0) # identifier
-                        + make(OpCode.CALL) # ()
+                        + make(OpCode.CALL, 0) # ()
                         + make(OpCode.POP)
                     ),
                     constants=[
@@ -805,6 +805,56 @@ noArg();
                             make(OpCode.CONSTANT, 0) # 24
                             + make(OpCode.RETURN_VALUE)
                         ), 0)
+                    ],
+                )
+            ),
+            TestCase(
+                """
+let oneArg = fn(a) {  };
+oneArg(24);
+""",
+                Bytecode(
+                    instructions=Instructions(
+                        make(OpCode.CONSTANT, 0) # compiled function
+                        + make(OpCode.SET_GLOBAL, 0) # let
+                        + make(OpCode.GET_GLOBAL, 0) # identifier
+                        + make(OpCode.CONSTANT, 1)
+                        + make(OpCode.CALL, 1) # ()
+                        + make(OpCode.POP)
+                    ),
+                    constants=[
+                        CompiledFunction(Instructions(
+                            make(OpCode.CONSTANT, 0) # 24
+                            + make(OpCode.RETURN_VALUE)
+                        ), 0),
+                        Integer(24),
+                    ],
+                )
+            ),
+            TestCase(
+                """
+let manyArg = fn(a, b, c) { };
+manyArg(24, 25, 26);
+""",
+                Bytecode(
+                    instructions=Instructions(
+                        make(OpCode.CONSTANT, 0) # compiled function
+                        + make(OpCode.SET_GLOBAL, 0) # let
+                        + make(OpCode.GET_GLOBAL, 0) # identifier
+                        + make(OpCode.CONSTANT, 1)
+                        + make(OpCode.CONSTANT, 2)
+                        + make(OpCode.CONSTANT, 3)
+                        + make(OpCode.CALL, 3) # (), 3 args
+                        + make(OpCode.POP)
+                    ),
+                    constants=[
+                        CompiledFunction(Instructions(
+                            make(OpCode.CONSTANT, 0) # 24
+                            + make(OpCode.RETURN_VALUE)
+                        ), 0),
+                        Integer(24),
+                        Integer(25),
+                        Integer(26),
                     ],
                 )
             )

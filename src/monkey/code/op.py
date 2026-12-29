@@ -57,7 +57,7 @@ DEFINITIONS = {
     OpCode.ARRAY: Definition('OpArray', [2]),
     OpCode.HASH: Definition('OpHash', [2]),
     OpCode.INDEX: Definition('OpIndex', []),
-    OpCode.CALL: Definition('OpCall', []),
+    OpCode.CALL: Definition('OpCall', [1]), # Use 1 byte to store the number of arguments. So max number of arguments is 256
     OpCode.RETURN_VALUE: Definition('OpReturnValue', []),
     OpCode.RETURN: Definition('OpReturn', []),
     OpCode.GET_LOCAL: Definition('OpGetLocal', [1]),
