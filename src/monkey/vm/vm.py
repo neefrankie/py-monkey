@@ -46,8 +46,8 @@ class VM:
 
         self.constants: list[Object] = bytecode.constants
 
-        self.stack: list[Object | None] = [None] * STACK_SIZE
-        self.sp = 0
+        self.stack: list[Object] = []
+        self._last_popped: Object | None = None
 
         self.globals: list[Object | None] = [None] * GLOBALS_SIZE
 
@@ -63,16 +63,10 @@ class VM:
     def with_globals_store(self, s: list[Object | None]):
         self.globals = s
 
-
-    @property
-    def stack_top(self) -> Object | None:
-        if self.sp == 0:
-            return None
-        return self.stack[self.sp - 1]
-
     @property
     def last_popped_elem(self) -> Object | None:
-        return self.stack[self.sp]
+        # return self.stack[self.sp]
+        return self._last_popped
 
     @property
     def current_frame(self) -> Frame:
@@ -85,22 +79,27 @@ class VM:
         return self.frames.pop()
 
     def push(self, o: Object):
-        if self.sp >= STACK_SIZE:
+        # if self.sp >= STACK_SIZE:
+        if len(self.stack) >= STACK_SIZE:
             raise StackOverflowError()
 
-        self.stack[self.sp] = o
-        self.sp += 1
+        # self.stack[self.sp] = o
+        # self.sp += 1
+        self._last_popped = None
+        self.stack.append(o)
 
     def pop(self) -> Object:
-        if self.sp <= 0:
+        # if self.sp <= 0:
+        if not self.stack:
             raise StackUnderflowError()
 
-        self.sp -= 1
-        obj = self.stack[self.sp]
-        # self.stack[self.sp] = None
+        # self.sp -= 1
+        # obj = self.stack[self.sp]
+        obj = self.stack.pop()
 
-        assert obj is not None
-        
+        # assert obj is not None
+
+        self._last_popped = obj
         return obj
 
     def run(self):
@@ -203,10 +202,12 @@ class VM:
                     # num_elements = read_uint16(self.instructions, ip + 1)
                     # ip += 2
                     num_elements = self.current_frame.read_uint16(ip + 1)
+                    
                     self.current_frame.advance(2)
 
-                    arr = self.build_array(self.sp - num_elements, self.sp)
-                    self.sp -= num_elements
+                    sp = len(self.stack)
+                    arr = self.build_array(sp - num_elements, sp)
+                    # self.sp -= num_elements
 
                     self.push(arr)
 
@@ -216,8 +217,9 @@ class VM:
                     num_elements = self.current_frame.read_uint16(ip + 1)
                     self.current_frame.advance(2)
 
-                    hash_obj = self.build_hash(self.sp - num_elements, self.sp)
-                    self.sp -= num_elements
+                    sp = len(self.stack)
+                    hash_obj = self.build_hash(sp - num_elements, sp)
+                    # self.sp -= num_elements
                     self.push(hash_obj)
 
                 case OpCode.INDEX:
@@ -227,10 +229,9 @@ class VM:
                     self.execute_index_expression(left, index)
 
                 case OpCode.CALL:
-                    fn = self.stack[self.sp - 1]
+                    fn = self.stack[-1]
                     if not isinstance(fn, CompiledFunction):
                         raise NotFnError()
-
 
                     frame = Frame(fn)
                     self.push_frame(frame)
@@ -278,14 +279,18 @@ class VM:
                 raise UnsupportedIndexError(left.type())
 
     def build_hash(self, start_idx: int, end_idx: int) -> Object:
+        if start_idx < 0 or end_idx > len(self.stack) or start_idx > end_idx:
+            raise StackOverflowError()
+        
         hashed_pairs: dict[HashKey, HashPair] = {}
 
-        for i in range(start_idx, end_idx, 2):
-            key = self.stack[i]
-            value = self.stack[i + 1]
+        elements = self.stack[start_idx:end_idx]
 
-            assert key is not None
-            assert value is not None
+        for key, value in zip(elements[::2], elements[1::2]):
+
+        # for i in range(start_idx, end_idx, 2):
+        #     key = self.stack[i]
+        #     value = self.stack[i + 1]
 
             pair = HashPair(key=key, value=value)
 
@@ -294,17 +299,24 @@ class VM:
 
             hashed_pairs[key.hash_key()] = pair
 
+        del self.stack[start_idx:end_idx]
         return Hash(pairs=hashed_pairs)
 
     def build_array(self, start_idx: int, end_idx: int) -> Object:
-        elements = [
-            self.stack[i]
-            for i in range(start_idx, end_idx)
-        ]
+        # elements = [
+        #     self.stack[i]
+        #     for i in range(start_idx, end_idx)
+        # ]
 
-        elements = cast(list[Object], elements)
+        # # elements = cast(list[Object], elements)
 
-        return Array(elements=elements)
+        # return Array(elements=elements)
+        if start_idx < 0 or end_idx > len(self.stack) or start_idx > end_idx:
+            raise StackOverflowError()
+
+        elements = self.stack[start_idx:end_idx]
+        del self.stack[start_idx:end_idx]
+        return Array(elements=tuple(elements))
 
     def execute_bang_operator(self):
         operand = self.pop()

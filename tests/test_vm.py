@@ -305,23 +305,23 @@ class TestVM(unittest.TestCase):
         cases = [
             TestCase(
                 "[]",
-                Array([])
+                Array(())
             ),
             TestCase(
                 "[1, 2, 3]",
-                Array([
+                Array((
                     Integer(1),
                     Integer(2),
                     Integer(3),
-                ])
+                ))
             ),
             TestCase(
                 "[1 + 2, 3 * 4, 5 + 6]",
-                Array([
+                Array((
                     Integer(3),
                     Integer(12),
                     Integer(11),
-                ])
+                ))
             )
         ]
 
@@ -573,7 +573,7 @@ returnsOneReturner()();
                 Hash(),
                 Hash()
             ):
-                self.expect_object(expected, actual)
+                self.expect_hash(expected, actual)
 
             case _:
                 self.assertEqual(
