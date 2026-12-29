@@ -290,8 +290,14 @@ class Compiler:
                 self.compile(index)
                 self.emit(OpCode.INDEX)
 
-            case FunctionLiteral(parameters=parameters, body=body):
+            case FunctionLiteral(
+                parameters=parameters,
+                body=body
+            ):
                 self.enter_scope()
+
+                for p in parameters:
+                    self.symbol_table.define(p.value)
 
                 self.compile(body)
 
@@ -325,7 +331,6 @@ class Compiler:
             ):
                 self.compile(function)
                 
-
                 for a in arguments:
                     self.compile(a)
 

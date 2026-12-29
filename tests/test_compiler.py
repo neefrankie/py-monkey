@@ -810,7 +810,7 @@ noArg();
             ),
             TestCase(
                 """
-let oneArg = fn(a) {  };
+let oneArg = fn(a) { a };
 oneArg(24);
 """,
                 Bytecode(
@@ -833,7 +833,7 @@ oneArg(24);
             ),
             TestCase(
                 """
-let manyArg = fn(a, b, c) { };
+let manyArg = fn(a, b, c) { a; b; c };
 manyArg(24, 25, 26);
 """,
                 Bytecode(
@@ -849,7 +849,11 @@ manyArg(24, 25, 26);
                     ),
                     constants=[
                         CompiledFunction(Instructions(
-                            make(OpCode.CONSTANT, 0) # 24
+                            make(OpCode.GET_LOCAL, 0)
+                            + make(OpCode.POP)
+                            + make(OpCode.GET_LOCAL, 1)
+                            + make(OpCode.POP)
+                            + make(OpCode.GET_LOCAL, 2)
                             + make(OpCode.RETURN_VALUE)
                         ), 0),
                         Integer(24),
