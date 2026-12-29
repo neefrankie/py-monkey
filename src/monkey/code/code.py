@@ -1,5 +1,6 @@
 import struct
 import io
+from typing import NamedTuple
 
 from .op import (
     OpCode,
@@ -7,6 +8,10 @@ from .op import (
     DEFINITIONS,
     lookup, 
 )
+
+class DecodedOperands(NamedTuple):
+    operands: list[int]
+    bytes_read: int
 
 class OperandsOverflowError(Exception):
     def __init__(self, n_operands: int, n_permitted: int) -> None:
@@ -48,21 +53,27 @@ class Instructions(bytes):
 
         return f"ERROR: unhandled operand_count for {defn.name}\n"
 
-def read_operands(defn: Definition, ins: bytes) -> tuple[list[int], int]:
-    operands: list[int] = [0] * len(defn.operand_widths)
+def read_operands(defn: Definition, ins: bytes) -> DecodedOperands:
+    operands: list[int] = []
     offset = 0
 
-    for i, width in enumerate(defn.operand_widths):
+    for width in defn.operand_widths:
         match width:
             case 2:
-                operands[i] = read_uint16(ins, offset)
+                operands.append(read_uint16(ins, offset))
+
+            case 1:
+                operands.append(read_uint8(ins, offset))
         
         offset += width
 
-    return operands, offset
+    return DecodedOperands(operands, offset)
 
 def read_uint16(ins: bytes, offset: int) -> int:
     return struct.unpack_from('>H', ins, offset)[0]
+
+def read_uint8(ins: bytes, offset: int) -> int:
+    return ins[offset]
 
 def make(op: OpCode, *operands: int) -> bytes:
     """
@@ -93,6 +104,8 @@ def make(op: OpCode, *operands: int) -> bytes:
                 # > for big endian
                 # H for unsigned short, 2 bytes or 16 bits
                 struct.pack_into('>H', instruction, offset, o)
+            case 1:
+                instruction[offset] = o
 
         offset += width
 

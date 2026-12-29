@@ -27,6 +27,8 @@ class OpCode(IntEnum):
     CALL = 21
     RETURN_VALUE = 22
     RETURN = 23
+    GET_LOCAL = 24
+    SET_LOCAL = 25
 
 @dataclass(slots=True)
 class Definition:
@@ -58,6 +60,8 @@ DEFINITIONS = {
     OpCode.CALL: Definition('OpCall', []),
     OpCode.RETURN_VALUE: Definition('OpReturnValue', []),
     OpCode.RETURN: Definition('OpReturn', []),
+    OpCode.GET_LOCAL: Definition('OpGetLocal', [1]),
+    OpCode.SET_LOCAL: Definition('OpSetLocal', [1]),
 }
 
 def lookup(op: OpCode) -> Definition:

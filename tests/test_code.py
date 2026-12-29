@@ -37,6 +37,11 @@ class TestByteCode(unittest.TestCase):
                 (OpCode.ADD),
                 [],
                 bytes([OpCode.ADD])
+            ),
+            MakeCase(
+                OpCode.GET_LOCAL,
+                [255],
+                bytes([OpCode.GET_LOCAL, 255])
             )
         ]
 
@@ -67,6 +72,13 @@ class TestByteCode(unittest.TestCase):
                 make(OpCode.ADD) + make(OpCode.CONSTANT, 2) + make(OpCode.CONSTANT, 65535),
                 "0000 OpAdd\n0001 OpConstant 2\n0004 OpConstant 65535\n"
             ),
+            (
+                make(OpCode.ADD)
+                + make(OpCode.GET_LOCAL, 1)
+                + make(OpCode.CONSTANT, 2)
+                + make(OpCode.CONSTANT, 65535),
+                "0000 OpAdd\n0001 OpGetLocal 1\n0003 OpConstant 2\n0006 OpConstant 65535\n"
+            )
         ]
 
         for ins, expected in cases:
@@ -82,6 +94,11 @@ class TestByteCode(unittest.TestCase):
                 OpCode.CONSTANT,
                 [65535],
                 2
+            ),
+            ReadCase(
+                OpCode.SET_LOCAL,
+                [255],
+                1
             )
         ]
 
