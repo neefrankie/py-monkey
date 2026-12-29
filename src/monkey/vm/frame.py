@@ -8,11 +8,13 @@ from monkey.code import (
     OpCode,
     Instructions,
     read_uint16,
+    read_uint8,
 )
 
 @dataclass(slots=True)
 class Frame:
     fn: CompiledFunction
+    base_pointer: int
     ip: int = -1 # instruction pointer of current frame's instruction
 
     @property
@@ -32,6 +34,10 @@ class Frame:
 
     def read_uint16(self, offset: int) -> int:
         return read_uint16(self.instructions, offset)
+
+    def read_uint8(self, offset: int) -> int:
+        return read_uint8(self.instructions, offset)
+
 
     def advance(self, steps: int = 1):
         self.ip += steps

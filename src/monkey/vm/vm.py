@@ -1,5 +1,3 @@
-from typing import cast
-
 from monkey.object import (
     Object,
     Integer,
@@ -53,8 +51,9 @@ class VM:
 
         main_fn = CompiledFunction(
             instructions=bytecode.instructions,
+            num_locals=0,
         )
-        main_frame = Frame(fn=main_fn)
+        main_frame = Frame(fn=main_fn, base_pointer=0)
 
         self.frames: list[Frame] = [main_frame]
 
@@ -177,26 +176,7 @@ class VM:
                 case OpCode.NULL:
                     self.push(NULL)
 
-                case OpCode.SET_GLOBAL:
-                    # the let statement.
-                    # global_index = read_uint16(self.instructions, ip + 1) # identifier's index.
-                    # ip += 2
-                    global_index = self.current_frame.read_uint16(ip + 1)
-                    self.current_frame.advance(2)
-                    # Maps identifier name (as int) to its value.
-                    self.globals[global_index] = self.pop()
-
-                case OpCode.GET_GLOBAL:
-                    # handle the identifier node.
-                    # global_index = read_uint16(self.instructions, ip + 1) # identifier's index.
-                    # ip += 2
-                    global_index = self.current_frame.read_uint16(ip + 1)
-                    self.current_frame.advance(2)
-
-                    # Maps identifier name (as int) to its value.
-                    val = self.globals[global_index]
-                    assert val is not None # compiler ensured this won't be none.
-                    self.push(val)
+                
 
                 case OpCode.ARRAY:
                     # num_elements = read_uint16(self.instructions, ip + 1)
@@ -229,26 +209,76 @@ class VM:
                     self.execute_index_expression(left, index)
 
                 case OpCode.CALL:
+                    # Create a new instruction frame for a function.
+                    # 'myFn()' workflow:
+                    # function name -> GET_GLOBAL -> push compiled function on stack;
+                    # function call -> push new frame containing stack's last element (the function instructions)
+                    # next loop excute instruction of the new frame (the function body).
                     fn = self.stack[-1]
                     if not isinstance(fn, CompiledFunction):
                         raise NotFnError()
 
-                    frame = Frame(fn)
+                    sp = len(self.stack)
+                    frame = Frame(fn=fn, base_pointer=sp)
                     self.push_frame(frame)
+                    self.stack.extend([NULL] * fn.num_locals)
 
                 case OpCode.RETURN_VALUE:
                     return_value = self.pop()
 
-                    self.pop_frame()
+                    frame = self.pop_frame()
+                    del self.stack[frame.base_pointer:]
                     self.pop() # CompiledFunction
 
                     self.push(return_value)
 
                 case OpCode.RETURN:
-                    self.pop_frame()
-                    self.pop()
+                    frame = self.pop_frame()
+                    del self.stack[frame.base_pointer:]
+                    self.pop() # compiled function
 
                     self.push(NULL)
+
+                case OpCode.SET_GLOBAL:
+                    # the let statement.
+                    # global_index = read_uint16(self.instructions, ip + 1) # identifier's index.
+                    # ip += 2
+                    global_index = self.current_frame.read_uint16(ip + 1)
+                    self.current_frame.advance(2)
+                    # Maps identifier name (as int) to its value.
+                    # Save constant to global symbol store.
+                    self.globals[global_index] = self.pop()
+
+                case OpCode.GET_GLOBAL:
+                    # handle the identifier node.
+                    # global_index = read_uint16(self.instructions, ip + 1) # identifier's index.
+                    # ip += 2
+                    global_index = self.current_frame.read_uint16(ip + 1)
+                    self.current_frame.advance(2)
+
+                    # Maps identifier name (as int) to its value.
+                    val = self.globals[global_index]
+                    assert val is not None # compiler ensured this won't be none.
+                    # Push constant on stack so that next operator could operate on it.
+                    self.push(val)
+
+                case OpCode.SET_LOCAL:
+                    # let name = ...
+                    # Inside a function frame now.
+                    # After OpCode.CALL executed.
+                    # The expression part of let is already on stack.
+                    local_index = self.current_frame.read_uint8(ip + 1)
+                    self.current_frame.advance()
+
+                    frame = self.current_frame
+                    self.stack[frame.base_pointer + local_index] = self.pop()
+
+                case OpCode.GET_LOCAL:
+                    local_index = self.current_frame.read_uint8(ip + 1)
+                    self.current_frame.advance()
+
+                    frame = self.current_frame
+                    self.push(self.stack[frame.base_pointer + local_index])
 
 
 

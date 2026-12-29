@@ -690,7 +690,8 @@ two;
                                 + make(OpCode.CONSTANT, 1)
                                 + make(OpCode.ADD)
                                 + make(OpCode.RETURN_VALUE)
-                            )
+                            ),
+                            num_locals=0
                         )
                     ]
                 )
@@ -711,7 +712,8 @@ two;
                                 + make(OpCode.CONSTANT, 1)
                                 + make(OpCode.ADD)
                                 + make(OpCode.RETURN_VALUE)
-                            )
+                            ),
+                            num_locals=0
                         )
                     ]
                 )
@@ -732,8 +734,9 @@ two;
                                 + make(OpCode.POP)
                                 + make(OpCode.CONSTANT, 1)
                                 + make(OpCode.RETURN_VALUE)
-                            )
-                        )
+                            ),
+                            num_locals=0
+                        ),
                     ]
                 )
             )
@@ -754,7 +757,8 @@ two;
                         CompiledFunction(
                             instructions=Instructions(
                                 make(OpCode.RETURN)
-                            )
+                            ),
+                            num_locals=0
                         )
                     ]
                 )
@@ -778,7 +782,7 @@ two;
                         CompiledFunction(Instructions(
                             make(OpCode.CONSTANT) # 24
                             + make(OpCode.RETURN_VALUE)
-                        ))
+                        ), 0)
                     ],
                 )
             ),
@@ -790,9 +794,9 @@ noArg();
                 Bytecode(
                     instructions=Instructions(
                         make(OpCode.CONSTANT, 1) # compiled function
-                        + make(OpCode.SET_GLOBAL, 0)
-                        + make(OpCode.GET_GLOBAL, 0)
-                        + make(OpCode.CALL)
+                        + make(OpCode.SET_GLOBAL, 0) # let
+                        + make(OpCode.GET_GLOBAL, 0) # identifier
+                        + make(OpCode.CALL) # ()
                         + make(OpCode.POP)
                     ),
                     constants=[
@@ -800,7 +804,7 @@ noArg();
                         CompiledFunction(Instructions(
                             make(OpCode.CONSTANT, 0) # 24
                             + make(OpCode.RETURN_VALUE)
-                        ))
+                        ), 0)
                     ],
                 )
             )
@@ -827,7 +831,7 @@ fn() { num }
                         CompiledFunction(Instructions(
                             make(OpCode.GET_GLOBAL, 0)
                             + make(OpCode.RETURN_VALUE)
-                        ))
+                        ), 0)
                     ]
                 )
             ),
@@ -846,11 +850,11 @@ fn() {
                     constants=[
                         Integer(55),
                         CompiledFunction(Instructions(
-                            make(OpCode.CONSTANT, 0)
-                            + make(OpCode.SET_LOCAL, 0)
-                            + make(OpCode.GET_LOCAL, 0)
-                            + make(OpCode.RETURN_VALUE)
-                        ))
+                            make(OpCode.CONSTANT, 0) # 55. vm should push Integer(55) on stack.
+                            + make(OpCode.SET_LOCAL, 0) # let num
+                            + make(OpCode.GET_LOCAL, 0) # num
+                            + make(OpCode.RETURN_VALUE) # function ends
+                        ), 1)
                     ]
                 )
             ),
@@ -879,7 +883,7 @@ fn() {
                             + make(OpCode.GET_LOCAL, 1)
                             + make(OpCode.ADD)
                             + make(OpCode.RETURN_VALUE)
-                        ))
+                        ), 2)
                     ]
                 )
             )

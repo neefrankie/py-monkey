@@ -44,6 +44,7 @@ class Function(Object):
 @dataclass(slots=True, frozen=True)
 class CompiledFunction(Object):
     instructions: Instructions
+    num_locals: int
 
     def type(self) -> ObjectType:
         return ObjectType.COMPILED_FUNCTION

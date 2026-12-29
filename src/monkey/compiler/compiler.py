@@ -301,9 +301,14 @@ class Compiler:
                 if not self.last_instruction_is(OpCode.RETURN_VALUE):
                     self.emit(OpCode.RETURN)
 
+                num_locals = self.symbol_table.num_definitions
+
                 instructions = self.leave_scope()
 
-                compile_fn = CompiledFunction(instructions)
+                compile_fn = CompiledFunction(
+                    instructions=instructions,
+                    num_locals=num_locals,
+                )
                 self.emit(
                     OpCode.CONSTANT,
                     self.add_constant(compile_fn)

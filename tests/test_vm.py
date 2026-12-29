@@ -497,6 +497,71 @@ returnsOneReturner()();
 """,
                 Integer(1)
             ),
+            TestCase(
+                """
+let returnsOneReturner = fn() {
+    let returnsOne = fn() { 1; };
+    returnsOne;
+};
+returnsOneReturner()();
+""",
+                Integer(1)
+            )
+        ]
+
+        self.run_vm_tests(cases)
+
+    def test_calling_functiton_with_bindings(self):
+        cases = [
+            TestCase(
+                """
+let one = fn() { let one = 1; one };
+one();
+""",
+                Integer(1),
+            ),
+            TestCase(
+                """
+let oneAddTwo = fn() {
+    let one = 1;
+    let two = 2;
+    one + two;
+};
+oneAddTwo();
+""",
+                Integer(3),
+            ),
+            TestCase(
+                """
+let oneAndTwo = fn() {
+    let one = 1;
+    let two = 2;
+    one + two;
+};
+let threeAndFour = fn() {
+    let three = 3;
+    let four = 4;
+    three + four;
+};
+oneAndTwo() + threeAndFour();
+""",
+                Integer(10),
+            ),
+            TestCase(
+                """
+let globalSeed = 50;
+let minusOne = fn() {
+    let num = 1;
+    globalSeed - num;    
+}
+let minusTwo = fn() {
+    let num = 2;
+    globalSeed - num;
+}
+minusOne() + minusTwo();
+""",
+                Integer(97),
+            )
         ]
 
         self.run_vm_tests(cases)
