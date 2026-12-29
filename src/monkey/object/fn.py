@@ -45,6 +45,7 @@ class Function(Object):
 class CompiledFunction(Object):
     instructions: Instructions
     num_locals: int
+    num_parameters: int = 0
 
     def type(self) -> ObjectType:
         return ObjectType.COMPILED_FUNCTION

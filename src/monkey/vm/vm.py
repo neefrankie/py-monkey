@@ -27,6 +27,7 @@ from .errors import (
     UnusableHashKeyError,
     UnsupportedIndexError,
     NotFnError,
+    ArgNumMismatchError,
 )
 from .frame import Frame
 
@@ -52,6 +53,7 @@ class VM:
         main_fn = CompiledFunction(
             instructions=bytecode.instructions,
             num_locals=0,
+            num_parameters=0,
         )
         main_frame = Frame(fn=main_fn, base_pointer=0)
 
@@ -209,20 +211,15 @@ class VM:
                     self.execute_index_expression(left, index)
 
                 case OpCode.CALL:
+                    num_args = self.current_frame.read_uint8(ip+1)
                     self.current_frame.advance()
                     # Create a new instruction frame for a function.
                     # 'myFn()' workflow:
                     # function name -> GET_GLOBAL -> push compiled function on stack;
                     # function call -> push new frame containing stack's last element (the function instructions)
                     # next loop excute instruction of the new frame (the function body).
-                    fn = self.stack[-1]
-                    if not isinstance(fn, CompiledFunction):
-                        raise NotFnError()
-
-                    sp = len(self.stack)
-                    frame = Frame(fn=fn, base_pointer=sp)
-                    self.push_frame(frame)
-                    self.stack.extend([NULL] * fn.num_locals)
+                    # fn = self.stack[-1]
+                    self.call_function(num_args)
 
                 case OpCode.RETURN_VALUE:
                     return_value = self.pop()
@@ -281,7 +278,20 @@ class VM:
                     frame = self.current_frame
                     self.push(self.stack[frame.base_pointer + local_index])
 
+    def call_function(self, num_args: int):
+        # # The stack is:
+        # [Fn, Arg1, Arg2, Arg3, ]
+        sp = len(self.stack)
+        fn = self.stack[sp - 1 - num_args]
+        if not isinstance(fn, CompiledFunction):
+            raise NotFnError()
 
+        if num_args != fn.num_parameters:
+            raise ArgNumMismatchError(fn.num_parameters, num_args)
+
+        frame = Frame(fn=fn, base_pointer=sp - num_args)
+        self.push_frame(frame)
+        self.stack.extend([NULL] * fn.num_locals)
 
     def execute_index_expression(self, left: Object, index: Object):
         match (left, index):

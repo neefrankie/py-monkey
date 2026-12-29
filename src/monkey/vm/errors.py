@@ -38,3 +38,7 @@ class UnsupportedIndexError(VMError):
 class NotFnError(VMError):
     def __init__(self) -> None:
         super().__init__("calling non-function")
+
+class ArgNumMismatchError(VMError):
+    def __init__(self, want: int, got: int) -> None:
+        super().__init__(f"wrong number of arguments: want={want}, got={got}")

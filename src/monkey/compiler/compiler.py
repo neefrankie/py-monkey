@@ -314,6 +314,7 @@ class Compiler:
                 compile_fn = CompiledFunction(
                     instructions=instructions,
                     num_locals=num_locals,
+                    num_parameters=len(parameters)
                 )
                 self.emit(
                     OpCode.CONSTANT,

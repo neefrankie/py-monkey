@@ -22,6 +22,9 @@ from monkey.vm.vm import (
     NULL,
     VM,
 )
+from monkey.vm.errors import (
+    ArgNumMismatchError,
+)
 
 class TestCase(NamedTuple):
     source: str
@@ -565,6 +568,112 @@ minusOne() + minusTwo();
         ]
 
         self.run_vm_tests(cases)
+
+    def test_calling_funciton_with_arguments_and_bindings(self):
+        cases = [
+            TestCase(
+                """
+let identity = fn(a) { a; };
+identity(4);
+""",
+                Integer(4),
+            ),
+            TestCase(
+                """
+let sum = fn(a, b) { a + b; };
+sum(1, 2);
+""",
+                Integer(3),
+            ),
+            TestCase(
+                """
+let sum = fn(a, b) {
+    let c = a + b;
+    c;
+};
+sum(1, 2);
+""",
+                Integer(3),
+            ),
+            TestCase(
+                """
+let sum = fn(a, b) {
+    let c = a + b;
+    c;
+};
+sum(1, 2) + sum(3, 4);
+""",
+                Integer(10),
+            ),
+            TestCase(
+                """
+let sum = fn(a, b) {
+    let c = a + b;
+    c;
+};
+let outer = fn() {
+    sum(1, 2) + sum(3, 4);
+};
+outer();
+""",
+                Integer(10),
+            ),
+            TestCase(
+                """
+let globalNum = 10;
+
+let sum = fn(a, b) {
+    let c = a + b;
+    c + globalNum;
+};
+
+let outer = fn() {
+    sum(1, 2) + sum(3, 4) + globalNum;
+};
+
+outer() + globalNum;
+""",
+                Integer(50),
+            )
+        ]
+
+        self.run_vm_tests(cases)
+
+    def test_calling_function_with_wrong_arguments(self):
+        cases = [
+            (
+                "fn() { 1; }(1);",
+                ArgNumMismatchError(0, 1),
+            ),
+            (
+                "fn(a) { a; }();",
+                ArgNumMismatchError(1, 0),
+            ),
+            (
+                "fn(a, b) { a + b; }(1);",
+                ArgNumMismatchError(2, 1),
+            )
+        ]
+
+        for source, expected in cases:
+            with self.subTest(source):
+                program = parse(source)
+                compiler = Compiler()
+                compiler.compile(program)
+
+                vm = VM(compiler.bytecode())
+                try:
+                    vm.run()
+
+                    self.fail("expected VM error but resulted in none.")
+                except ArgNumMismatchError as e:
+                    self.assertEqual(
+                        str(e),
+                        str(expected),
+                        f"wrong VM error: want={expected}, got={e}"
+                    )
+
+            
 
     def run_vm_tests(self, cases: list[TestCase]):
         for source, expected in cases:
