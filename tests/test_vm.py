@@ -14,12 +14,13 @@ from monkey.object import (
     Hash,
     HashPair,
     Null,
+    Error,
+    NULL,
 )
 from monkey.compiler import (
     Compiler,
 )
 from monkey.vm.vm import (
-    NULL,
     VM,
 )
 from monkey.vm.errors import (
@@ -308,23 +309,23 @@ class TestVM(unittest.TestCase):
         cases = [
             TestCase(
                 "[]",
-                Array(())
+                Array([])
             ),
             TestCase(
                 "[1, 2, 3]",
-                Array((
+                Array([
                     Integer(1),
                     Integer(2),
                     Integer(3),
-                ))
+                ])
             ),
             TestCase(
                 "[1 + 2, 3 * 4, 5 + 6]",
-                Array((
+                Array([
                     Integer(3),
                     Integer(12),
                     Integer(11),
-                ))
+                ])
             )
         ]
 
@@ -673,6 +674,84 @@ outer() + globalNum;
                         f"wrong VM error: want={expected}, got={e}"
                     )
 
+    def test_builtin_functions(self):
+        cases = [
+            TestCase(
+                'len("")',
+                Integer(0)
+            ),
+            TestCase(
+                'len("four")',
+                Integer(4)
+            ),
+            TestCase(
+                'len("hello world")',
+                Integer(11)
+            ),
+            TestCase(
+                "len(1)",
+                Error("argument to `len` not supported, got INTEGER")
+            ),
+            TestCase(
+                'len("one", "two")',
+                Error("wrong number of arguments. got=2, want=1")
+            ),
+            TestCase(
+                'len([1, 2, 3])',
+                Integer(3),
+            ),
+            TestCase(
+                'len([])',
+                Integer(0),
+            ),
+            TestCase(
+                'puts("hello", "world")',
+                NULL,
+            ),
+            TestCase(
+                'first([1, 2, 3])',
+                Integer(1),
+            ),
+            TestCase(
+                'first([])',
+                NULL,
+            ),
+            TestCase(
+                'first(1)',
+                Error("argument to `first` must be ARRAY, got INTEGER"),
+            ),
+            TestCase(
+                'last([1, 2, 3])',
+                Integer(3),
+            ),
+            (
+                'last([])',
+                NULL,
+            ),
+            (
+                'last(1)',
+                Error("argument to `last` must be ARRAY, got INTEGER")
+            ),
+            (
+                'rest([1, 2, 3])',
+                Array([Integer(2), Integer(3)])
+            ),
+            (
+                'rest([])',
+                NULL,
+            ),
+            (
+                'push([], 1)',
+                Array([Integer(1)])
+            ),
+            (
+                'push(1, 1)',
+                Error("argument to `push` must be ARRAY, got INTEGER")
+            ),
+        ]
+
+        self.run_vm_tests(cases)
+
             
 
     def run_vm_tests(self, cases: list[TestCase]):
@@ -732,6 +811,16 @@ outer() + globalNum;
                     got_str,
                     exp_str,
                     f"string object has wrong value. got={got_str}, want={exp_str}"
+                )
+
+            case (
+                Error(exp_msg),
+                Error(got_msg),
+            ):
+                self.assertEqual(
+                    got_msg,
+                    exp_msg,
+                    f"wrong error message. expected={exp_msg}, got={got_msg}"
                 )
 
             case (
