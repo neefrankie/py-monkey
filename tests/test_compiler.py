@@ -824,9 +824,9 @@ oneArg(24);
                     ),
                     constants=[
                         CompiledFunction(Instructions(
-                            make(OpCode.CONSTANT, 0) # 24
+                            make(OpCode.GET_LOCAL, 0) # 24
                             + make(OpCode.RETURN_VALUE)
-                        ), 0),
+                        )),
                         Integer(24),
                     ],
                 )
@@ -944,6 +944,51 @@ fn() {
         ]
         self.run_compiler_tests(cases)
 
+    def test_builtins(self):
+        cases = [
+            TestCase(
+                """
+len([]);
+push([], 1);
+""",
+                Bytecode(
+                    instructions=Instructions(
+                        make(OpCode.GET_BUILTIN, 0)
+                        + make(OpCode.ARRAY, 0)
+                        + make(OpCode.CALL, 1)
+                        + make(OpCode.POP)
+                        + make(OpCode.GET_BUILTIN, 5)
+                        + make(OpCode.ARRAY, 0)
+                        + make(OpCode.CONSTANT, 0)
+                        + make(OpCode.CALL, 2)
+                        + make(OpCode.POP)
+                    ),
+                    constants=[
+                        Integer(1)
+                    ]
+                )
+            ),
+            TestCase(
+                """
+fn() { len([]) }
+""",
+                Bytecode(
+                    instructions=Instructions(
+                        make(OpCode.CONSTANT, 0)
+                        + make(OpCode.POP)
+                    ),
+                    constants=[
+                        CompiledFunction(Instructions(
+                            make(OpCode.GET_BUILTIN, 0)
+                            + make(OpCode.ARRAY, 0)
+                            + make(OpCode.CALL, 1)
+                            + make(OpCode.RETURN_VALUE)
+                        ))
+                    ]
+                )
+            )
+        ]
+
     def run_compiler_tests(self, cases: list[TestCase]):
         for source, expected in cases:
             with self.subTest(source):
@@ -962,7 +1007,7 @@ fn() {
         self.assertEqual(
             len(expected),
             len(actual),
-            f"wrong instructions length.\nwant={len(expected)}\ngot={len(actual)}."
+            f"wrong instructions length.\nwant={len(expected)}\n{str(expected)}\ngot={len(actual)}\n{str(actual)}."
         )
 
         for i, (exp, act) in enumerate(zip(expected, actual)):
