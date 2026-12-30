@@ -47,12 +47,11 @@ from monkey.object import (
     Hash,
     Quote,
     Macro,
-)
-from .const import (
     TRUE,
     FALSE,
     NULL
 )
+
 from .builtin import (
     BUILTINS,
 )
@@ -220,7 +219,7 @@ def eval_index_expression(left: Object, index: Object) -> Object:
             return Error(f"index operator not supported: {left.type()}")
 
 
-def apply_function(fn: Object, args: Sequence[Object]):
+def apply_function(fn: Object, args: Sequence[Object]) -> Object:
     match fn:
         case Function():
             extended_env = extend_function_env(fn, args)

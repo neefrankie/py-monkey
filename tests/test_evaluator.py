@@ -647,7 +647,6 @@ reverse(2 + 2, 10 - 5);
             env = Environment()
             define_macros(program, env)
             expanded = expand_macros(program, env)
-            print(expanded)
             self.assertEqual(expanded, expected)
             
 

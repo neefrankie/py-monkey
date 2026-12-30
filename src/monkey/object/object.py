@@ -150,3 +150,7 @@ class ReturnValue(Object):
 
     def inspect(self) -> str:
         return self.value.inspect()
+
+TRUE = Boolean(True)
+FALSE = Boolean(False)
+NULL = Null()

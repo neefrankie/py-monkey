@@ -11,6 +11,9 @@ from .object import (
     Array,
     Hashable,
     HashKey,
+    TRUE,
+    FALSE,
+    NULL,
 )
 from .hash import (
     HashPair,
@@ -18,8 +21,18 @@ from .hash import (
 )
 from .fn import (
     Function,
+    CompiledFunction,
+)
+from .macro import (
     Macro,
     Quote,
+)
+from .builtins import (
     BuiltInFn,
-    CompiledFunction,
+    LenFunc,
+    FirstFunc,
+    LastFunc,
+    RestFunc,
+    PushFunc,
+    PutsFunc,
 )

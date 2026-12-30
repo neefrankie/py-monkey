@@ -1,0 +1,45 @@
+from dataclasses import dataclass
+from typing import Sequence
+from monkey.ast import (
+    Node,
+    Identifier,
+    BlockStatement,
+)
+from .object import (
+    Object,
+    ObjectType,
+    Environment,
+)
+
+@dataclass(slots=True, frozen=True)
+class Macro(Object):
+    parameters: Sequence[Identifier]
+    body: BlockStatement | None
+    env: Environment
+
+    def type(self) -> ObjectType:
+        return ObjectType.MACRO
+
+    def inspect(self) -> str:
+        out: list[str] = []
+
+        out.append('macro')
+        out.append('(')
+        out.append(', '.join(str(p) for p in self.parameters))
+        out.append(') ')
+        out.append("{\n")
+        if self.body is not None:
+            out.append(str(self.body))
+        out.append("\n}")
+
+        return ''.join(out)
+
+@dataclass(slots=True, frozen=True)
+class Quote(Object):
+    node: Node
+
+    def type(self) -> ObjectType:
+        return ObjectType.QUOTE
+
+    def inspect(self) -> str:
+        return f'QUOTE({self.node})'
