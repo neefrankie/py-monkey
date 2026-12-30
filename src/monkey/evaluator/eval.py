@@ -53,6 +53,10 @@ from monkey.object import (
     BUILTINS,
 )
 
+_BUILT_INS = {
+    name: fn
+    for name, fn in BUILTINS
+}
 
 def eval(node: Node | None, env: Environment) -> Object:
     match node:
@@ -263,7 +267,7 @@ def eval_identifier(node: Identifier, env: Environment) -> Object:
         return val
 
     if node.value in BUILTINS:
-        return BUILTINS[node.value]
+        return _BUILT_INS[node.value]
 
     return Error(f"identifier not found: {node.value}")
 

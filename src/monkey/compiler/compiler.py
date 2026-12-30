@@ -58,10 +58,8 @@ class Compiler:
         self.constants: list[Object] = []
         self.symbol_table: SymbolTable = SymbolTable()
 
-        i = 0
-        for name, fn in BUILTINS.items():
+        for i, (name, _) in enumerate(BUILTINS):
             self.symbol_table.define_builtin(i, name)
-            i += 1
 
         # previous_instruction: EmittedInstruction | None = None
         # last_instruction: EmittedInstruction | None = None

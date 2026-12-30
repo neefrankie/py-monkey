@@ -108,11 +108,12 @@ class PushFunc(BuiltInFn):
             case _:
                 return Error("argument to `push` must be ARRAY, got %s" % args[0].type())
 
-BUILTINS: dict[str, BuiltInFn] = {
-    "len": LenFunc(),
-    "puts": PutsFunc(),
-    "first": FirstFunc(),
-    "last": LastFunc(),
-    "rest": RestFunc(),
-    "push": PushFunc(),
-}
+
+BUILTINS: list[tuple[str, BuiltInFn]] = [
+    ("len", LenFunc()),
+    ("puts", PutsFunc()),
+    ("first", FirstFunc()),
+    ("last", LastFunc()),
+    ("rest", RestFunc()),
+    ("push", PushFunc()),
+]
