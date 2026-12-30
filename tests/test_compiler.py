@@ -989,6 +989,8 @@ fn() { len([]) }
             )
         ]
 
+        self.run_compiler_tests(cases)
+
     def run_compiler_tests(self, cases: list[TestCase]):
         for source, expected in cases:
             with self.subTest(source):

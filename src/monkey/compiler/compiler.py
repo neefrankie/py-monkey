@@ -25,6 +25,7 @@ from monkey.object import (
     Integer,
     String,
     CompiledFunction,
+    BUILTINS,
 )
 from monkey.code import (
     Instructions,
@@ -35,6 +36,7 @@ from monkey.code import (
 from .symbol_table import (
     SymbolTable,
     SymbolScope,
+    Symbol,
 )
 from .error import (
     UnknownOperatorError,
@@ -55,6 +57,11 @@ class Compiler:
         # instructions: bytearray = field(default_factory=bytearray) 
         self.constants: list[Object] = []
         self.symbol_table: SymbolTable = SymbolTable()
+
+        i = 0
+        for name, fn in BUILTINS.items():
+            self.symbol_table.define_builtin(i, name)
+            i += 1
 
         # previous_instruction: EmittedInstruction | None = None
         # last_instruction: EmittedInstruction | None = None
@@ -118,6 +125,16 @@ class Compiler:
 
         return Instructions(instructions)
 
+    def load_symbol(self, s: Symbol):
+        match s.scope:
+            case SymbolScope.GLOBAL:
+                self.emit(OpCode.GET_GLOBAL, s.index)
+            case SymbolScope.LOCAL:
+                self.emit(OpCode.GET_LOCAL, s.index)
+            case SymbolScope.BUILTIN:
+                self.emit(OpCode.GET_BUILTIN, s.index)
+
+
     def compile(self, node: Node):
         """
         Raises:
@@ -155,10 +172,7 @@ class Compiler:
                 if symbol is None:
                     raise UndefinedVariableError(value)
                 
-                if symbol.scope == SymbolScope.GLOBAL:
-                    self.emit(OpCode.GET_GLOBAL, symbol.index)
-                else:
-                    self.emit(OpCode.GET_LOCAL, symbol.index)
+                self.load_symbol(symbol)
 
             case PrefixExpression(
                 operator=operator,
