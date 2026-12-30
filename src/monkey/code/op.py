@@ -29,6 +29,7 @@ class OpCode(IntEnum):
     RETURN = 23
     GET_LOCAL = 24
     SET_LOCAL = 25
+    GET_BUILTIN = 26
 
 @dataclass(slots=True)
 class Definition:
@@ -54,7 +55,7 @@ DEFINITIONS = {
     OpCode.NULL: Definition('OpNull', []),
     OpCode.GET_GLOBAL: Definition('OpGetGlobal', [2]),
     OpCode.SET_GLOBAL: Definition('OpSetGlobal', [2]),
-    OpCode.ARRAY: Definition('OpArray', [2]),
+    OpCode.ARRAY: Definition('OpArray', [2]), # 2 bytes for length of array elements.
     OpCode.HASH: Definition('OpHash', [2]),
     OpCode.INDEX: Definition('OpIndex', []),
     OpCode.CALL: Definition('OpCall', [1]), # Use 1 byte to store the number of arguments. So max number of arguments is 256
@@ -62,6 +63,7 @@ DEFINITIONS = {
     OpCode.RETURN: Definition('OpReturn', []),
     OpCode.GET_LOCAL: Definition('OpGetLocal', [1]),
     OpCode.SET_LOCAL: Definition('OpSetLocal', [1]),
+    OpCode.GET_BUILTIN: Definition('OpGetBuiltin', [1]), # 1 byte, max number of builtins is 256
 }
 
 def lookup(op: OpCode) -> Definition:
