@@ -5,6 +5,7 @@ from enum import Enum
 class SymbolScope(Enum):
     GLOBAL = "GLOBAL"
     LOCAL = "LOCAL"
+    BUILTIN = "BUILTIN"
 
 @dataclass(slots=True)
 class Symbol:
@@ -33,6 +34,11 @@ class SymbolTable:
         symbol = Symbol(name, scope, self.num_definitions)
         self.store[name] = symbol
         self.num_definitions += 1
+        return symbol
+
+    def define_builtin(self, index: int, name: str) -> Symbol:
+        symbol = Symbol(name, SymbolScope.BUILTIN, index)
+        self.store[name] = symbol
         return symbol
 
     def resolve(self, name: str) -> Symbol | None:
