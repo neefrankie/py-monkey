@@ -35,9 +35,9 @@ class UnsupportedIndexError(VMError):
     def __init__(self, index_type: str) -> None:
         super().__init__(f"index operator not supported: {index_type}")
 
-class NotFnError(VMError):
+class NoneFuncError(VMError):
     def __init__(self) -> None:
-        super().__init__("calling non-function")
+        super().__init__("calling non-function and non-built-in")
 
 class ArgNumMismatchError(VMError):
     def __init__(self, want: int, got: int) -> None:
