@@ -10,6 +10,8 @@ from monkey.object import (
     HashPair,
     Hash,
     CompiledFunction,
+    BUILTINS,
+    BuiltInFn,
 )
 from monkey.code import (
     OpCode,
@@ -26,7 +28,7 @@ from .errors import (
     UnknownOperatorError,
     UnusableHashKeyError,
     UnsupportedIndexError,
-    NotFnError,
+    NoneFuncError,
     ArgNumMismatchError,
 )
 from .frame import Frame
@@ -219,7 +221,8 @@ class VM:
                     # function call -> push new frame containing stack's last element (the function instructions)
                     # next loop excute instruction of the new frame (the function body).
                     # fn = self.stack[-1]
-                    self.call_function(num_args)
+                    # self.call_function(num_args)
+                    self.execute_call(num_args)
 
                 case OpCode.RETURN_VALUE:
                     return_value = self.pop()
@@ -278,16 +281,43 @@ class VM:
                     frame = self.current_frame
                     self.push(self.stack[frame.base_pointer + local_index])
 
-    def call_function(self, num_args: int):
-        # # The stack is:
+                case OpCode.GET_BUILTIN:
+                    built_index = self.current_frame.read_uint8(ip + 1)
+                    self.current_frame.advance()
+
+                    definition = BUILTINS[built_index]
+
+                    self.push(definition.builtin)
+
+    def execute_call(self, num_args: int):
+        # The stack is:
         # [Fn, Arg1, Arg2, Arg3, ]
         sp = len(self.stack)
-        fn = self.stack[sp - 1 - num_args]
-        if not isinstance(fn, CompiledFunction):
-            raise NotFnError()
+        callee = self.stack[sp - 1 - num_args]
 
+        match callee:
+            case CompiledFunction():
+                self.call_function(callee, num_args)
+            case BuiltInFn():
+                self.call_builtin(callee, num_args)
+            case _:
+                raise NoneFuncError()
+
+    def call_builtin(self, fn: BuiltInFn, num_args: int):
+        sp = len(self.stack)
+        args = self.stack[sp - num_args : sp]
+
+        result = fn(*args)
+        del self.stack[sp - num_args : sp]
+
+        self.push(result)
+
+
+    def call_function(self, fn: CompiledFunction, num_args: int):
         if num_args != fn.num_parameters:
             raise ArgNumMismatchError(fn.num_parameters, num_args)
+
+        sp = len(self.stack)
 
         frame = Frame(fn=fn, base_pointer=sp - num_args)
         self.push_frame(frame)
@@ -357,7 +387,7 @@ class VM:
 
         elements = self.stack[start_idx:end_idx]
         del self.stack[start_idx:end_idx]
-        return Array(elements=tuple(elements))
+        return Array(elements=list(elements))
 
     def execute_bang_operator(self):
         operand = self.pop()
