@@ -1,5 +1,6 @@
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
+from typing import NamedTuple
 
 from .object import (
     Object,
@@ -108,12 +109,15 @@ class PushFunc(BuiltInFn):
             case _:
                 return Error("argument to `push` must be ARRAY, got %s" % args[0].type())
 
+class NamedBuiltin(NamedTuple):
+    name: str
+    builtin: BuiltInFn
 
-BUILTINS: list[tuple[str, BuiltInFn]] = [
-    ("len", LenFunc()),
-    ("puts", PutsFunc()),
-    ("first", FirstFunc()),
-    ("last", LastFunc()),
-    ("rest", RestFunc()),
-    ("push", PushFunc()),
+BUILTINS: list[NamedBuiltin] = [
+    NamedBuiltin("len", LenFunc()),
+    NamedBuiltin("puts", PutsFunc()),
+    NamedBuiltin("first", FirstFunc()),
+    NamedBuiltin("last", LastFunc()),
+    NamedBuiltin("rest", RestFunc()),
+    NamedBuiltin("push", PushFunc()),
 ]
