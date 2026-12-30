@@ -43,7 +43,7 @@ class Function(Object):
 @dataclass(slots=True, frozen=True)
 class CompiledFunction(Object):
     instructions: Instructions
-    num_locals: int
+    num_locals: int = 0
     num_parameters: int = 0
 
     def type(self) -> ObjectType:
