@@ -152,6 +152,34 @@ class TestSymbolTable(unittest.TestCase):
                     sym,
                     f"expected {sym.name} to resolve to {sym}, got {result}",
                 )
+
+    def test_resolve_builtins(self):
+        global_tbl = SymbolTable()
+        first_local = SymbolTable.new_enclosed(global_tbl)
+        second_local = SymbolTable.new_enclosed(first_local)
+
+        expected = [
+            Symbol("a", SymbolScope.BUILTIN, 0),
+            Symbol("c", SymbolScope.BUILTIN, 1),
+            Symbol("e", SymbolScope.BUILTIN, 2),
+            Symbol("f", SymbolScope.BUILTIN, 3),
+        ]
+
+        for i, v in enumerate(expected):
+            global_tbl.define_builtin(i, v.name)
+
+        for tbl in [global_tbl, first_local, second_local]:
+            for sym in expected:
+                result = tbl.resolve(sym.name)
+                if result is None:
+                    self.fail(f"name {sym.name} not resovable")
+
+                self.assertEqual(
+                    result,
+                    sym,
+                    f"expected {sym.name} to resolve to {sym}, got={result}"
+                )
+
         
 
 if __name__ == "__main__":
