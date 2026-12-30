@@ -49,10 +49,7 @@ from monkey.object import (
     Macro,
     TRUE,
     FALSE,
-    NULL
-)
-
-from .builtin import (
+    NULL,
     BUILTINS,
 )
 

@@ -35,4 +35,5 @@ from .builtins import (
     RestFunc,
     PushFunc,
     PutsFunc,
+    BUILTINS,
 )
