@@ -991,6 +991,138 @@ fn() { len([]) }
 
         self.run_compiler_tests(cases)
 
+    def test_closures(self):
+        cases = [
+            TestCase(
+                """
+fn(a) {
+    fn(b) {
+        a + b
+    }
+}
+""",
+                Bytecode(
+                    constants=[
+                        CompiledFunction(Instructions(
+                            make(OpCode.GET_FREE, 0)
+                            + make(OpCode.GET_LOCAL, 0)
+                            + make(OpCode.ADD)
+                            + make(OpCode.RETURN_VALUE)
+                        )),
+                        CompiledFunction(Instructions(
+                            make(OpCode.GET_LOCAL, 0)
+                            + make(OpCode.CLOSURE, 0, 1)
+                            + make(OpCode.RETURN_VALUE)
+                        ))
+                    ],
+                    instructions=Instructions(
+                        make(OpCode.CLOSURE, 1, 0)
+                        + make(OpCode.POP)
+                    )
+                )
+            ),
+            TestCase(
+                """
+fn(a) {
+    fn(b) {
+        fn(c) {
+            a + b + c
+        }
+    }
+};
+""",
+                Bytecode(
+                    constants=[
+                        CompiledFunction(Instructions(
+                            make(OpCode.GET_FREE, 0)
+                            + make(OpCode.GET_FREE, 1)
+                            + make(OpCode.ADD)
+                            + make(OpCode.GET_LOCAL, 0)
+                            + make(OpCode.ADD)
+                            + make(OpCode.RETURN_VALUE)
+                        )),
+                        CompiledFunction(Instructions(
+                            make(OpCode.GET_FREE, 0)
+                            + make(OpCode.GET_LOCAL, 0)
+                            + make(OpCode.CLOSURE, 0, 2)
+                            + make(OpCode.RETURN_VALUE)
+                        )),
+                        CompiledFunction(Instructions(
+                            make(OpCode.GET_LOCAL, 0)
+                            + make(OpCode.CLOSURE, 1, 1)
+                            + make(OpCode.RETURN_VALUE)
+                        ))
+                    ],
+                    instructions=Instructions(
+                        make(OpCode.CLOSURE, 2, 0)
+                        + make(OpCode.POP)
+                    )
+                )
+            ),
+            TestCase(
+                """
+let global = 55;
+
+fn() {
+    let a = 66;
+
+    fn() {
+        let b = 77;
+
+        fn() {
+            let c = 88;
+
+            global + a + b + c;
+        }
+    }
+}
+""",
+                Bytecode(
+                    constants=[
+                        Integer(55),
+                        Integer(66),
+                        Integer(77),
+                        Integer(88),
+                        CompiledFunction(Instructions(
+                            make(OpCode.CONSTANT, 3)
+                            + make(OpCode.SET_LOCAL, 0)
+                            + make(OpCode.GET_GLOBAL, 0)
+                            + make(OpCode.GET_FREE, 0)
+                            + make(OpCode.ADD)
+                            + make(OpCode.GET_FREE, 1)
+                            + make(OpCode.ADD)
+                            + make(OpCode.GET_LOCAL, 0)
+                            + make(OpCode.ADD)
+                            + make(OpCode.RETURN_VALUE)
+                        )),
+                        CompiledFunction(Instructions(
+                            make(OpCode.CONSTANT, 2)
+                            + make(OpCode.SET_LOCAL, 0)
+                            + make(OpCode.GET_FREE, 0)
+                            + make(OpCode.GET_LOCAL, 0)
+                            + make(OpCode.CLOSURE, 4, 2)
+                            + make(OpCode.RETURN_VALUE)
+                        )),
+                        CompiledFunction(Instructions(
+                            make(OpCode.CONSTANT, 1)
+                            + make(OpCode.SET_LOCAL, 0)
+                            + make(OpCode.GET_LOCAL, 0)
+                            + make(OpCode.CLOSURE, 5, 1)
+                            + make(OpCode.RETURN_VALUE)
+                        ))
+                    ],
+                    instructions=Instructions(
+                        make(OpCode.CONSTANT, 0)
+                        + make(OpCode.SET_GLOBAL, 0)
+                        + make(OpCode.CLOSURE, 6, 0)
+                        + make(OpCode.POP)
+                    )
+                )
+            )
+        ]
+
+        self.run_compiler_tests(cases)
+
     def run_compiler_tests(self, cases: list[TestCase]):
         for source, expected in cases:
             with self.subTest(source):
