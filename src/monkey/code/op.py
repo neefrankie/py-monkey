@@ -31,6 +31,7 @@ class OpCode(IntEnum):
     SET_LOCAL = 25
     GET_BUILTIN = 26
     CLOSURE = 27
+    GET_FREE = 28
 
 @dataclass(slots=True)
 class Definition:
@@ -69,7 +70,8 @@ DEFINITIONS = {
     # First operand is index in constant pool
     # Second operand tells how many free variables
     # should be transfered to the closure to be created.
-    OpCode.CLOSURE: Definition('OpClosure', [2, 1])
+    OpCode.CLOSURE: Definition('OpClosure', [2, 1]),
+    OpCode.GET_FREE: Definition("OpGetFree", [1])
 }
 
 def lookup(op: OpCode) -> Definition:

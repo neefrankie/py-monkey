@@ -6,6 +6,7 @@ class SymbolScope(Enum):
     GLOBAL = "GLOBAL"
     LOCAL = "LOCAL"
     BUILTIN = "BUILTIN"
+    FREE = "FREE"
 
 @dataclass(slots=True)
 class Symbol:
@@ -22,6 +23,9 @@ class SymbolTable:
 
         self.store: dict[str, Symbol] = {}
         self.num_definitions: int = 0
+        # Free symbols are converted from local variables
+        # defined somewhere in parent layer.
+        self.free_symbols: list[Symbol] = []
 
     @classmethod
     def new_enclosed(cls, outer: "SymbolTable"):
@@ -41,12 +45,39 @@ class SymbolTable:
         self.store[name] = symbol
         return symbol
 
+    def define_free(self, original: Symbol) -> Symbol:
+        # Free variable is built upon seeing an identifier
+        # that is neither local nor global.
+        self.free_symbols.append(original)
+
+        symbol = Symbol(
+            name=original.name,
+            scope=SymbolScope.FREE,
+            index=len(self.free_symbols) - 1
+        )
+        self.store[original.name] = symbol
+        return symbol
+
     def resolve(self, name: str) -> Symbol | None:
         symbol = self.store.get(name)
+        # If a name is found in innermost layer,
+        # it is returned immediately without transformation.
         if symbol:
             return symbol
 
-        if self.outer is not None:
-            return self.outer.resolve(name)
+        if self.outer is None:
+            return None
+
+        obj = self.outer.resolve(name)
+        if obj is None:
+            return None
+
+        # If a name is defined somewhere in parent layer,
+        # and it neither globaal nor builtin,
+        # it should be treated as free.
+        if obj.scope == SymbolScope.GLOBAL or obj.scope == SymbolScope.BUILTIN:
+            return obj
+
+        free = self.define_free(obj)
+        return free
         
-        return None
