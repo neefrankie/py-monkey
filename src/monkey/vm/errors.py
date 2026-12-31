@@ -39,6 +39,10 @@ class NoneFuncError(VMError):
     def __init__(self) -> None:
         super().__init__("calling non-function and non-built-in")
 
+class NotFunction(VMError):
+    def __init__(self, o: object) -> None:
+        super().__init__(f"not a function {o}")
+
 class ArgNumMismatchError(VMError):
     def __init__(self, want: int, got: int) -> None:
         super().__init__(f"wrong number of arguments: want={want}, got={got}")

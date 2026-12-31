@@ -22,6 +22,7 @@ from .hash import (
 from .fn import (
     Function,
     CompiledFunction,
+    Closure,
 )
 from .macro import (
     Macro,

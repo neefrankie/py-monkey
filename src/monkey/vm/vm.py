@@ -12,6 +12,7 @@ from monkey.object import (
     CompiledFunction,
     BUILTINS,
     BuiltInFn,
+    Closure,
 )
 from monkey.code import (
     OpCode,
@@ -29,6 +30,7 @@ from .errors import (
     UnusableHashKeyError,
     UnsupportedIndexError,
     NoneFuncError,
+    NotFunction,
     ArgNumMismatchError,
 )
 from .frame import Frame
@@ -57,7 +59,11 @@ class VM:
             num_locals=0,
             num_parameters=0,
         )
-        main_frame = Frame(fn=main_fn, base_pointer=0)
+        main_closure = Closure(main_fn, [])
+        main_frame = Frame(
+            cl=main_closure,
+            base_pointer=0
+        )
 
         self.frames: list[Frame] = [main_frame]
 
@@ -104,6 +110,15 @@ class VM:
 
         self._last_popped = obj
         return obj
+
+    def push_closure(self, const_index: int):
+        constant = self.constants[const_index]
+
+        if not isinstance(constant, CompiledFunction):
+            raise NotFunction(constant)
+
+        closure = Closure(fn=constant, free=[])
+        self.push(closure)
 
     def run(self):
         """
@@ -289,6 +304,13 @@ class VM:
 
                     self.push(definition.builtin)
 
+                case OpCode.CLOSURE:
+                    const_index = self.current_frame.read_uint16(ip + 1)
+                    _ = self.current_frame.read_uint8(ip + 3)
+                    self.current_frame.advance(3)
+
+                    self.push_closure(const_index)
+
     def execute_call(self, num_args: int):
         # The stack is:
         # [Fn, Arg1, Arg2, Arg3, ]
@@ -296,12 +318,24 @@ class VM:
         callee = self.stack[sp - 1 - num_args]
 
         match callee:
-            case CompiledFunction():
-                self.call_function(callee, num_args)
+            # case CompiledFunction():
+            #     self.call_function(callee, num_args)
+            case Closure():
+                self.call_closure(callee, num_args)
             case BuiltInFn():
                 self.call_builtin(callee, num_args)
             case _:
                 raise NoneFuncError()
+
+    def call_closure(self, cl: Closure, num_args: int):
+        if num_args != cl.fn.num_parameters:
+            raise ArgNumMismatchError(cl.fn.num_parameters, num_args)
+
+        sp = len(self.stack)
+        
+        frame = Frame(cl=cl, base_pointer=sp - num_args)
+        self.push_frame(frame)
+        self.stack.extend([NULL] * cl.fn.num_locals)
 
     def call_builtin(self, fn: BuiltInFn, num_args: int):
         sp = len(self.stack)
@@ -313,15 +347,15 @@ class VM:
         self.push(result)
 
 
-    def call_function(self, fn: CompiledFunction, num_args: int):
-        if num_args != fn.num_parameters:
-            raise ArgNumMismatchError(fn.num_parameters, num_args)
+    # def call_function(self, fn: CompiledFunction, num_args: int):
+    #     if num_args != fn.num_parameters:
+    #         raise ArgNumMismatchError(fn.num_parameters, num_args)
 
-        sp = len(self.stack)
+    #     sp = len(self.stack)
 
-        frame = Frame(fn=fn, base_pointer=sp - num_args)
-        self.push_frame(frame)
-        self.stack.extend([NULL] * fn.num_locals)
+    #     frame = Frame(fn=fn, base_pointer=sp - num_args)
+    #     self.push_frame(frame)
+    #     self.stack.extend([NULL] * fn.num_locals)
 
     def execute_index_expression(self, left: Object, index: Object):
         match (left, index):

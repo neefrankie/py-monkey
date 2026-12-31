@@ -2,6 +2,7 @@ from dataclasses import dataclass
 
 from monkey.object import (
     CompiledFunction,
+    Closure,
 )
 
 from monkey.code import (
@@ -13,13 +14,13 @@ from monkey.code import (
 
 @dataclass(slots=True)
 class Frame:
-    fn: CompiledFunction
+    cl: Closure
     base_pointer: int
     ip: int = -1 # instruction pointer of current frame's instruction
 
     @property
     def instructions(self) -> Instructions:
-        return self.fn.instructions
+        return self.cl.fn.instructions
 
     @property
     def pointer_is_valid(self) -> bool:
