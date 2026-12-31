@@ -678,7 +678,7 @@ two;
                 "fn() { return 5 + 10 }",
                 Bytecode(
                     instructions=Instructions(
-                        make(OpCode.CONSTANT, 2)
+                        make(OpCode.CLOSURE, 2, 0)
                         + make(OpCode.POP)
                     ),
                     constants=[
@@ -700,7 +700,7 @@ two;
                 "fn() { 5 + 10 }",
                 Bytecode(
                     instructions=Instructions(
-                        make(OpCode.CONSTANT, 2)
+                        make(OpCode.CLOSURE, 2, 0)
                         + make(OpCode.POP)
                     ),
                     constants=[
@@ -722,7 +722,7 @@ two;
                 "fn() { 1; 2 }",
                 Bytecode(
                     instructions=Instructions(
-                        make(OpCode.CONSTANT, 2)
+                        make(OpCode.CLOSURE, 2, 0)
                         + make(OpCode.POP)
                     ),
                     constants=[
@@ -750,7 +750,7 @@ two;
                 "fn() { }",
                 Bytecode(
                     instructions=Instructions(
-                        make(OpCode.CONSTANT, 0)
+                        make(OpCode.CLOSURE, 0, 0)
                         + make(OpCode.POP)
                     ),
                     constants=[
@@ -773,7 +773,7 @@ two;
                 "fn() { 24 }();",
                 Bytecode(
                     instructions=Instructions(
-                        make(OpCode.CONSTANT, 1) # compiled function
+                        make(OpCode.CLOSURE, 1, 0) # compiled function
                         + make(OpCode.CALL, 0)
                         + make(OpCode.POP)
                     ),
@@ -793,7 +793,7 @@ noArg();
 """,
                 Bytecode(
                     instructions=Instructions(
-                        make(OpCode.CONSTANT, 1) # compiled function
+                        make(OpCode.CLOSURE, 1, 0) # compiled function
                         + make(OpCode.SET_GLOBAL, 0) # let
                         + make(OpCode.GET_GLOBAL, 0) # identifier
                         + make(OpCode.CALL, 0) # ()
@@ -815,7 +815,7 @@ oneArg(24);
 """,
                 Bytecode(
                     instructions=Instructions(
-                        make(OpCode.CONSTANT, 0) # compiled function
+                        make(OpCode.CLOSURE, 0, 0) # compiled function
                         + make(OpCode.SET_GLOBAL, 0) # let
                         + make(OpCode.GET_GLOBAL, 0) # identifier
                         + make(OpCode.CONSTANT, 1)
@@ -838,7 +838,7 @@ manyArg(24, 25, 26);
 """,
                 Bytecode(
                     instructions=Instructions(
-                        make(OpCode.CONSTANT, 0) # compiled function
+                        make(OpCode.CLOSURE, 0, 0) # compiled function
                         + make(OpCode.SET_GLOBAL, 0) # let
                         + make(OpCode.GET_GLOBAL, 0) # identifier
                         + make(OpCode.CONSTANT, 1)
@@ -877,7 +877,7 @@ fn() { num }
                     instructions=Instructions(
                         make(OpCode.CONSTANT, 0)
                         + make(OpCode.SET_GLOBAL, 0)
-                        + make(OpCode.CONSTANT, 1)
+                        + make(OpCode.CLOSURE, 1, 0)
                         + make(OpCode.POP)
                     ),
                     constants=[
@@ -898,7 +898,7 @@ fn() {
 """,
                 Bytecode(
                     instructions=Instructions(
-                        make(OpCode.CONSTANT, 1)
+                        make(OpCode.CLOSURE, 1, 0)
                         + make(OpCode.POP)
                     ),
                     constants=[
@@ -922,7 +922,7 @@ fn() {
 """,
                 Bytecode(
                     instructions=Instructions(
-                        make(OpCode.CONSTANT, 2)
+                        make(OpCode.CLOSURE, 2, 0)
                         + make(OpCode.POP)
                     ),
                     constants=[
@@ -974,7 +974,7 @@ fn() { len([]) }
 """,
                 Bytecode(
                     instructions=Instructions(
-                        make(OpCode.CONSTANT, 0)
+                        make(OpCode.CLOSURE, 0, 0)
                         + make(OpCode.POP)
                     ),
                     constants=[

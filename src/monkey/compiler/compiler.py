@@ -328,9 +328,11 @@ class Compiler:
                     num_locals=num_locals,
                     num_parameters=len(parameters)
                 )
+                fn_index = self.add_constant(compile_fn)
                 self.emit(
-                    OpCode.CONSTANT,
-                    self.add_constant(compile_fn)
+                    OpCode.CLOSURE,
+                    fn_index,
+                    0
                 )
 
             case ReturnStatement(return_value=value):
