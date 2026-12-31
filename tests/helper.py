@@ -156,13 +156,14 @@ def new_block(statements: list[Statement]) -> BlockStatement:
 
 def new_fn(
     parameters: list[Identifier],
-    body: BlockStatement
+    body: BlockStatement,
+    name: str = '',
 ) -> FunctionLiteral:
     return FunctionLiteral(
         token=new_token("fn"),
         body=body,
         parameters=parameters,
-        
+        name=name,
     )
 
 def new_macro(parameters: list[Identifier], body: BlockStatement) -> MacroLiteral:

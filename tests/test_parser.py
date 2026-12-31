@@ -1216,6 +1216,27 @@ fn(x, y) {
         
         self.assertEqual(program, expected)
 
+    def test_function_literal_with_name(self):
+        source = "let myFunction = fn() { };"
+
+        lex = Lexer(source)
+        p = Parser(lex)
+        program = p.parse_program()
+        self.check_parse_errors(p)
+
+        expected = Program([
+            new_let(
+                "myFunction", 
+                value=new_fn(
+                    parameters=[],
+                    body=new_block([]),
+                    name="myFunction"
+                )
+            )
+        ])
+
+        self.assertEqual(program, expected)
+
     def test_fn_params(self):
         cases = [
             (

@@ -107,6 +107,9 @@ class Parser:
 
         value = self.parse_expression(Precedence.LOWEST)
 
+        if isinstance(value, FunctionLiteral):
+            value.name = name.value
+
         if self.peek_token_is(TokenType.SEMICOLON):
             self.advance()
 

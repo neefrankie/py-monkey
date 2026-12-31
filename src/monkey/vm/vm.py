@@ -321,6 +321,10 @@ class VM:
                     current_closure = self.current_frame.cl
                     self.push(current_closure.free[free_index])
 
+                case OpCode.CURRENT_CLOSURE:
+                    current_closure = self.current_frame.cl
+                    self.push(current_closure)
+
     def execute_call(self, num_args: int):
         # The stack is:
         # [Fn, Arg1, Arg2, Arg3, ]

@@ -1123,6 +1123,78 @@ fn() {
 
         self.run_compiler_tests(cases)
 
+    def test_recursive_functions(self):
+        cases = [
+            TestCase(
+                """
+let countDown = fn(x) { countDown(x - 1); };
+countDown(1);
+""",
+                Bytecode(
+                    constants=[
+                        Integer(1),
+                        CompiledFunction(Instructions(
+                            make(OpCode.CURRENT_CLOSURE)
+                            + make(OpCode.GET_LOCAL, 0)
+                            + make(OpCode.CONSTANT, 0)
+                            + make(OpCode.SUB)
+                            + make(OpCode.CALL, 1)
+                            + make(OpCode.RETURN_VALUE)
+                        )),
+                        Integer(1)
+                    ],
+                    instructions=Instructions(
+                        make(OpCode.CLOSURE, 1, 0)
+                        + make(OpCode.SET_GLOBAL, 0)
+                        + make(OpCode.GET_GLOBAL, 0)
+                        + make(OpCode.CONSTANT, 2)
+                        + make(OpCode.CALL, 1)
+                        + make(OpCode.POP)
+                    )
+                )
+            ),
+            TestCase(
+                """
+let wrapper = fn() {
+    let countDown = fn(x) { countDown(x - 1); };
+    countDown(1);
+};
+wrapper()
+""",
+                Bytecode(
+                    constants=[
+                        Integer(1),
+                        CompiledFunction(Instructions(
+                            make(OpCode.CURRENT_CLOSURE)
+                            + make(OpCode.GET_LOCAL, 0)
+                            + make(OpCode.CONSTANT, 0)
+                            + make(OpCode.SUB)
+                            + make(OpCode.CALL, 1)
+                            + make(OpCode.RETURN_VALUE)
+                        )),
+                        Integer(1),
+                        CompiledFunction(Instructions(
+                            make(OpCode.CLOSURE, 1, 0)
+                            + make(OpCode.SET_LOCAL, 0)
+                            + make(OpCode.GET_LOCAL, 0)
+                            + make(OpCode.CONSTANT, 2)
+                            + make(OpCode.CALL, 1)
+                            + make(OpCode.RETURN_VALUE)
+                        )),
+                    ],
+                    instructions=Instructions(
+                        make(OpCode.CLOSURE, 3, 0)
+                        + make(OpCode.SET_GLOBAL, 0)
+                        + make(OpCode.GET_GLOBAL, 0)
+                        + make(OpCode.CALL, 0)
+                        + make(OpCode.POP)
+                    )
+                )
+            )
+        ]
+
+        self.run_compiler_tests(cases)
+
     def run_compiler_tests(self, cases: list[TestCase]):
         for source, expected in cases:
             with self.subTest(source):

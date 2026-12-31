@@ -293,6 +293,39 @@ class TestSymbolTable(unittest.TestCase):
                 f"name {name} resolved, but was expected not to"
             )
 
+    def test_define_and_resolve_function_name(self):
+        global_tbl = SymbolTable()
+        global_tbl.define_function_name("a")
+
+        expected = Symbol("a", SymbolScope.FUNCTION, 0)
+
+        result = global_tbl.resolve(expected.name)
+        if result is None:
+            self.fail(f"function name {expected.name} not resolvable")
+
+        self.assertEqual(
+            result,
+            expected,
+            f"expected {expected.name} to resolve to {expected}, got={result}"
+        )
+
+    def test_shadowing_function_name(self):
+        global_tbl = SymbolTable()
+        global_tbl.define_function_name("a")
+        global_tbl.define("a")
+
+        expected = Symbol("a", SymbolScope.GLOBAL, 0)
+
+        result = global_tbl.resolve(expected.name)
+        if result is None:
+            self.fail(f"function name {expected.name} not resolvable")
+
+        self.assertEqual(
+            result,
+            expected,
+            f"expected {expected.name} to resolve to {expected}, go={result}"
+        )
+
 
         
 

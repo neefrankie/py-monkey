@@ -16,6 +16,7 @@ from monkey.object import (
     Null,
     Error,
     NULL,
+    CompiledFunction,
 )
 from monkey.compiler import (
     Compiler,
@@ -830,6 +831,57 @@ closure();
 
         self.run_vm_tests(cases)
 
+    def test_recursive_function(self):
+        cases = [
+            TestCase(
+                """
+let countDown = fn(x) {
+    if (x == 0) {
+        return 0;
+    } else {
+        countDown(x - 1);
+    }
+};
+countDown(1);
+""",
+                Integer(0),
+            ),
+            TestCase(
+                """
+let countDown = fn(x) {
+    if (x == 0) {
+        return 0;
+    } else {
+        countDown(x - 1);
+    }
+};
+let wrapper = fn() {
+    countDown(1);
+};
+wrapper()
+""",
+                Integer(0),
+            ),
+            TestCase(
+                """
+let wrapper = fn() {
+    let countDown = fn(x) {
+        if (x == 0) {
+            return 0;
+        } else {
+            countDown(x - 1);
+        }
+    };
+    countDown(1);
+};
+wrapper();
+""",
+                Integer(0),
+            )
+        ]
+
+        self.run_vm_tests(cases)
+
     def run_vm_tests(self, cases: list[TestCase]):
         for source, expected in cases:
             with self.subTest(source):
@@ -838,10 +890,27 @@ closure();
                 comp = Compiler()
                 comp.compile(program)
 
+                # for i, constant in enumerate(comp.bytecode().constants):
+                #     print(f"CONSTANT {i} {constant} ({type(constant)}):\n")
+                #     match constant:
+                #         case CompiledFunction(
+                #             instructions=fn_ins
+                #         ):
+                #             print(f" Instructions:\n{fn_ins}")
+                #         case Integer(value):
+                #             print(f" Value: {value}")
+
+                #     print()
+
+
                 vm = VM(comp.bytecode())
                 vm.run()
 
-                self.assertEqual(vm.last_popped_elem, expected, f'want={expected}, got={vm.last_popped_elem}')
+                self.assertEqual(
+                    vm.last_popped_elem,
+                    expected,
+                    f'want={expected}, got={vm.last_popped_elem}'
+                )
 
                 last_popped_elem = vm.last_popped_elem
 

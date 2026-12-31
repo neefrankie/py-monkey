@@ -144,6 +144,7 @@ class FunctionLiteral(Expression):
     token: Token # fn
     body: BlockStatement # function body should not be None even if it's empty since parsing block statement will never return None.
     parameters: Sequence[Identifier] = field(default_factory=list)
+    name: str = ''
     
 
     def token_literal(self) -> str:
@@ -153,6 +154,8 @@ class FunctionLiteral(Expression):
         out: list[str] = []
 
         out.append(self.token_literal())
+        if self.name:
+            out.append(f"<{self.name}>")
         out.append("(")
         out.append(', '.join([str(p) for p in self.parameters]))
         out.append(") ")

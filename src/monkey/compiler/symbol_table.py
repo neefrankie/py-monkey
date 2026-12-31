@@ -1,12 +1,13 @@
 from dataclasses import dataclass
-from enum import Enum
+from enum import Enum, auto
 
 
 class SymbolScope(Enum):
-    GLOBAL = "GLOBAL"
-    LOCAL = "LOCAL"
-    BUILTIN = "BUILTIN"
-    FREE = "FREE"
+    GLOBAL = auto()
+    LOCAL = auto()
+    BUILTIN = auto()
+    FREE = auto()
+    FUNCTION = auto()
 
 @dataclass(slots=True)
 class Symbol:
@@ -42,6 +43,11 @@ class SymbolTable:
 
     def define_builtin(self, index: int, name: str) -> Symbol:
         symbol = Symbol(name, SymbolScope.BUILTIN, index)
+        self.store[name] = symbol
+        return symbol
+
+    def define_function_name(self, name: str) -> Symbol:
+        symbol = Symbol(name, SymbolScope.FUNCTION, 0) # index does not matter.
         self.store[name] = symbol
         return symbol
 

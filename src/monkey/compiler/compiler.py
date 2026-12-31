@@ -133,6 +133,8 @@ class Compiler:
                 self.emit(OpCode.GET_BUILTIN, s.index)
             case SymbolScope.FREE:
                 self.emit(OpCode.GET_FREE, s.index)
+            case SymbolScope.FUNCTION:
+                self.emit(OpCode.CURRENT_CLOSURE)
 
 
     def compile(self, node: Node):
@@ -159,9 +161,12 @@ class Compiler:
                 value=value
             ):
                 assert value is not None
-                self.compile(value)
+
                 # Swap name to an integer
-                symbol = self.symbol_table.define(name.value)
+                symbol = self.symbol_table.define(name.value) # support recursive.
+                
+                self.compile(value)
+                
                 if symbol.scope == SymbolScope.GLOBAL:
                     self.emit(OpCode.SET_GLOBAL, symbol.index)
                 else:
@@ -306,9 +311,13 @@ class Compiler:
 
             case FunctionLiteral(
                 parameters=parameters,
-                body=body
+                body=body,
+                name=name,
             ):
                 self.enter_scope()
+
+                if name:
+                    self.symbol_table.define_function_name(name)
 
                 for p in parameters:
                     self.symbol_table.define(p.value)
