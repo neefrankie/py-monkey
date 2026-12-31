@@ -752,7 +752,83 @@ outer() + globalNum;
 
         self.run_vm_tests(cases)
 
-            
+    def test_closures(self):
+        cases = [
+            TestCase(
+                """
+let newClosure = fn(a) {
+    fn() { a; };
+};
+let closure = newClosure(99);
+closure();
+""",
+                Integer(99),
+            ),
+            TestCase(
+                """
+let newAdder = fn(a, b) {
+    fn(c) { a + b + c };
+};
+let adder = newAdder(1, 2);
+adder(8);
+""",
+                Integer(11),
+            ),
+            TestCase(
+                """
+let newAdder = fn(a, b) {
+    let c = a + b;
+    fn(d) { c + d };
+};
+let adder = newAdder(1, 2);
+adder(8);
+""",
+                Integer(11),
+            ),
+            TestCase(
+                """
+let newAdderOuter = fn(a, b) {
+    let c = a + b;
+    fn(d) {
+        let e = d + c;
+        fn(f) { e + f; };
+    };
+};
+let newAdderInner = newAdderOuter(1, 2);
+let adder = newAdderInner(3);
+adder(8);
+""",
+                Integer(14),
+            ),
+            TestCase(
+                """
+let a = 1;
+let newAdderOuter = fn(b) {
+    fn(c) {
+        fn(d) { a + b + c + d };
+    };
+};
+let newAdderInner = newAdderOuter(2);
+let adder = newAdderInner(3);
+adder(8);
+""",
+                Integer(14),
+            ),
+            TestCase(
+                """
+let newClosure = fn(a, b) {
+    let one = fn() { a; };
+    let two = fn() { b; };
+    fn() { one() + two(); };
+};
+let closure = newClosure(9, 90);
+closure();
+""",
+                Integer(99),
+            )
+        ]
+
+        self.run_vm_tests(cases)
 
     def run_vm_tests(self, cases: list[TestCase]):
         for source, expected in cases:

@@ -111,13 +111,17 @@ class VM:
         self._last_popped = obj
         return obj
 
-    def push_closure(self, const_index: int):
+    def push_closure(self, const_index: int, num_free: int):
         constant = self.constants[const_index]
 
         if not isinstance(constant, CompiledFunction):
             raise NotFunction(constant)
 
-        closure = Closure(fn=constant, free=[])
+        start_index = len(self.stack) - num_free
+        free = self.stack[start_index:]
+        del self.stack[start_index:]
+
+        closure = Closure(fn=constant, free=free)
         self.push(closure)
 
     def run(self):
@@ -306,10 +310,16 @@ class VM:
 
                 case OpCode.CLOSURE:
                     const_index = self.current_frame.read_uint16(ip + 1)
-                    _ = self.current_frame.read_uint8(ip + 3)
+                    num_free = self.current_frame.read_uint8(ip + 3)
                     self.current_frame.advance(3)
 
-                    self.push_closure(const_index)
+                    self.push_closure(const_index, num_free)
+
+                case OpCode.GET_FREE:
+                    free_index = self.current_frame.read_uint8(ip+1)
+                    self.current_frame.advance()
+                    current_closure = self.current_frame.cl
+                    self.push(current_closure.free[free_index])
 
     def execute_call(self, num_args: int):
         # The stack is:
@@ -345,17 +355,6 @@ class VM:
         del self.stack[sp - num_args : sp]
 
         self.push(result)
-
-
-    # def call_function(self, fn: CompiledFunction, num_args: int):
-    #     if num_args != fn.num_parameters:
-    #         raise ArgNumMismatchError(fn.num_parameters, num_args)
-
-    #     sp = len(self.stack)
-
-    #     frame = Frame(fn=fn, base_pointer=sp - num_args)
-    #     self.push_frame(frame)
-    #     self.stack.extend([NULL] * fn.num_locals)
 
     def execute_index_expression(self, left: Object, index: Object):
         match (left, index):
