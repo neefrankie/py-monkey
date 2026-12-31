@@ -131,6 +131,8 @@ class Compiler:
                 self.emit(OpCode.GET_LOCAL, s.index)
             case SymbolScope.BUILTIN:
                 self.emit(OpCode.GET_BUILTIN, s.index)
+            case SymbolScope.FREE:
+                self.emit(OpCode.GET_FREE, s.index)
 
 
     def compile(self, node: Node):
@@ -312,6 +314,7 @@ class Compiler:
                     self.symbol_table.define(p.value)
 
                 self.compile(body)
+                # after this step, free variables are determined.
 
                 if self.last_instruction_is(OpCode.POP):
                     self.replace_last_pop_with_return()
@@ -319,9 +322,14 @@ class Compiler:
                 if not self.last_instruction_is(OpCode.RETURN_VALUE):
                     self.emit(OpCode.RETURN)
 
+                free_symbols = self.symbol_table.free_symbols
+
                 num_locals = self.symbol_table.num_definitions
 
                 instructions = self.leave_scope()
+
+                for s in free_symbols:
+                    self.load_symbol(s)
 
                 compile_fn = CompiledFunction(
                     instructions=instructions,
@@ -332,7 +340,7 @@ class Compiler:
                 self.emit(
                     OpCode.CLOSURE,
                     fn_index,
-                    0
+                    len(free_symbols)
                 )
 
             case ReturnStatement(return_value=value):
