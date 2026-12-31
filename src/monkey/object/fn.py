@@ -53,5 +53,15 @@ class CompiledFunction(Object):
         return f"CompiledFunction[{self}]"
 
 
+@dataclass(slots=True, frozen=True)
+class Closure(Object):
+    # Closure is created at runtime,
+    # so it's not used at compile stage.
+    fn: CompiledFunction
+    free: list[Object] # similar to Function.env
 
+    def type(self) -> ObjectType:
+        return ObjectType.CLOSURE
 
+    def inspect(self) -> str:
+        return f"Closure[{self}]"

@@ -18,6 +18,7 @@ class ObjectType(StrEnum):
     QUOTE = "QUOTE"
     MACRO = "MACRO"
     COMPILED_FUNCTION = "COMPILED_FUNCTION"
+    CLOSURE = "CLOSURE"
 
 class HashKey(NamedTuple):
     type: ObjectType
