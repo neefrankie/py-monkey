@@ -30,6 +30,7 @@ class OpCode(IntEnum):
     GET_LOCAL = 24
     SET_LOCAL = 25
     GET_BUILTIN = 26
+    CLOSURE = 27
 
 @dataclass(slots=True)
 class Definition:
@@ -64,6 +65,11 @@ DEFINITIONS = {
     OpCode.GET_LOCAL: Definition('OpGetLocal', [1]),
     OpCode.SET_LOCAL: Definition('OpSetLocal', [1]),
     OpCode.GET_BUILTIN: Definition('OpGetBuiltin', [1]), # 1 byte, max number of builtins is 256
+    # Closure has two operands.
+    # First operand is index in constant pool
+    # Second operand tells how many free variables
+    # should be transfered to the closure to be created.
+    OpCode.CLOSURE: Definition('OpClosure', [2, 1])
 }
 
 def lookup(op: OpCode) -> Definition:

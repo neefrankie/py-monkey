@@ -50,6 +50,8 @@ class Instructions(bytes):
                 return defn.name
             case 1:
                 return f"{defn.name} {operands[0]}"
+            case 2:
+                return f"{defn.name} {operands[0]} {operands[1]}"
 
         return f"ERROR: unhandled operand_count for {defn.name}\n"
 
