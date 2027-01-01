@@ -126,8 +126,8 @@ class Parser:
 
         return_value = self.parse_expression(Precedence.LOWEST)
 
-        # if not self.expect_peek(TokenType.SEMICOLON):
-        #     return None
+        if self.peek_token_is(TokenType.SEMICOLON):
+            self.advance()
 
         return ReturnStatement(
             token=return_token,

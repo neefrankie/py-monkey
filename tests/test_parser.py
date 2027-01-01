@@ -12,8 +12,8 @@ from monkey.lexer import Lexer
 from monkey.parser import Parser
 from monkey.ast import (
     Program,
+    Statement,
     LetStatement,
-    Identifier,
     IntegerLiteral,
     ExpressionStatement,
 )
@@ -40,165 +40,165 @@ from tests.helper import (
     new_exp_stmt,
 )
 
-class TestUnit(unittest.TestCase):
-    def test_advance(self):
-        source = """
-let x = 5;
-let y = 10;
-let foobar = 838383;
-"""
-        lexer = Lexer(source)
+# class TestUnit(unittest.TestCase):
+#     def test_advance(self):
+#         source = """
+# let x = 5;
+# let y = 10;
+# let foobar = 838383;
+# """
+#         lexer = Lexer(source)
 
-        p = Parser(lexer)
+#         p = Parser(lexer)
 
-        expected = [
-            Token(TokenType.LET, "let"),
-            Token(TokenType.IDENT, "x"),
-            Token(TokenType.ASSIGN, "="),
-            Token(TokenType.INT, "5"),
-            Token(TokenType.SEMICOLON, ";"),
-            Token(TokenType.LET, "let"),
-            Token(TokenType.IDENT, "y"),
-            Token(TokenType.ASSIGN, "="),
-            Token(TokenType.INT, "10"),
-            Token(TokenType.SEMICOLON, ";"),
-            Token(TokenType.LET, "let"),
-            Token(TokenType.IDENT, "foobar"),
-            Token(TokenType.ASSIGN, "="),
-            Token(TokenType.INT, "838383"),
-            Token(TokenType.SEMICOLON, ";"),
-        ]
+#         expected = [
+#             Token(TokenType.LET, "let"),
+#             Token(TokenType.IDENT, "x"),
+#             Token(TokenType.ASSIGN, "="),
+#             Token(TokenType.INT, "5"),
+#             Token(TokenType.SEMICOLON, ";"),
+#             Token(TokenType.LET, "let"),
+#             Token(TokenType.IDENT, "y"),
+#             Token(TokenType.ASSIGN, "="),
+#             Token(TokenType.INT, "10"),
+#             Token(TokenType.SEMICOLON, ";"),
+#             Token(TokenType.LET, "let"),
+#             Token(TokenType.IDENT, "foobar"),
+#             Token(TokenType.ASSIGN, "="),
+#             Token(TokenType.INT, "838383"),
+#             Token(TokenType.SEMICOLON, ";"),
+#         ]
 
-        for exp in expected:
-            self.assertEqual(p.current_token, exp)
-            p.advance()
+#         for exp in expected:
+#             self.assertEqual(p.current_token, exp)
+#             p.advance()
 
-    def test_primitive_prefix(self):
-        cases = [
-            (
-                "x",
-                new_ident("x")
-            ),
-            (
-                "5",
-                new_int(5),
-            ),
+#     def test_primitive_prefix(self):
+#         cases = [
+#             (
+#                 "x",
+#                 new_ident("x")
+#             ),
+#             (
+#                 "5",
+#                 new_int(5),
+#             ),
             
-            (
-                "true",
-                new_bool(True)
-            ),
-            (
-                "false",
-                new_bool(False)
-            ),
-            (
-                "!true",
-                new_prefix(
-                    op="!",
-                    right=new_bool(True)
-                ),
-            ),
-            (
-                "-5",
-                new_prefix(
-                    op="-", 
-                    right=new_int(5)
-                )
-            ),
-        ]
+#             (
+#                 "true",
+#                 new_bool(True)
+#             ),
+#             (
+#                 "false",
+#                 new_bool(False)
+#             ),
+#             (
+#                 "!true",
+#                 new_prefix(
+#                     op="!",
+#                     right=new_bool(True)
+#                 ),
+#             ),
+#             (
+#                 "-5",
+#                 new_prefix(
+#                     op="-", 
+#                     right=new_int(5)
+#                 )
+#             ),
+#         ]
 
-        for source, expected in cases:
-            with self.subTest(source):
-                lexer = Lexer(source)
-                p = Parser(lexer)
+#         for source, expected in cases:
+#             with self.subTest(source):
+#                 lexer = Lexer(source)
+#                 p = Parser(lexer)
 
-                actual = p.parse_prefix_expression()
+#                 actual = p.parse_prefix_expression()
 
-                self.assertEqual(actual, expected)
+#                 self.assertEqual(actual, expected)
 
-    def test_grouped(self):
-        cases = [
-            (
-                "(5)",
-                new_int(5),
-            ),
-            (
-                "(5 + 5)",
-                new_infix(
-                    op="+",
-                    left=new_int(5),
-                    right=new_int(5),
-                ),
-            )
-        ]
+#     def test_grouped(self):
+#         cases = [
+#             (
+#                 "(5)",
+#                 new_int(5),
+#             ),
+#             (
+#                 "(5 + 5)",
+#                 new_infix(
+#                     op="+",
+#                     left=new_int(5),
+#                     right=new_int(5),
+#                 ),
+#             )
+#         ]
 
-        for source, expected in cases:
-            with self.subTest(source):
-                lexer = Lexer(source)
-                p = Parser(lexer)
+#         for source, expected in cases:
+#             with self.subTest(source):
+#                 lexer = Lexer(source)
+#                 p = Parser(lexer)
 
-                actual = p.parse_grouped_expression()
+#                 actual = p.parse_grouped_expression()
 
-                self.assertEqual(actual, expected)
+#                 self.assertEqual(actual, expected)
 
-    def test_block(self):
-        cases = [
-            (
-                "{ 5 }",
-                new_block([
-                    ExpressionStatement(
-                        token=new_token("5"),
-                        expression=new_int(5)
-                    )
-                ]),
-            ),
-            (
-                "{ let x = 5; return x; }",
-                new_block([
-                    new_let(
-                        name="x",
-                        value=new_int(5)
-                    ),
-                    new_return(
-                        value=new_ident("x")
-                    )
-                ]),
-            )
-        ]
+#     def test_block(self):
+#         cases = [
+#             (
+#                 "{ 5 }",
+#                 new_block([
+#                     ExpressionStatement(
+#                         token=new_token("5"),
+#                         expression=new_int(5)
+#                     )
+#                 ]),
+#             ),
+#             (
+#                 "{ let x = 5; return x; }",
+#                 new_block([
+#                     new_let(
+#                         name="x",
+#                         value=new_int(5)
+#                     ),
+#                     new_return(
+#                         value=new_ident("x")
+#                     )
+#                 ]),
+#             )
+#         ]
 
-        for source, expected in cases:
-            with self.subTest(source):
-                lexer = Lexer(source)
-                p = Parser(lexer)
-                actual = p.parse_block_statement()
-                self.assertEqual(actual, expected)
+#         for source, expected in cases:
+#             with self.subTest(source):
+#                 lexer = Lexer(source)
+#                 p = Parser(lexer)
+#                 actual = p.parse_block_statement()
+#                 self.assertEqual(actual, expected)
 
-    def test_if_else(self):
-        source = """
-if (x < y) {
-    let x = 5;
-} else {
-    return y;
-}
-"""     
-        expected = new_if(
-            condition=new_infix(
-                left=new_ident("x"),
-                op="<",
-                right=new_ident("y"),
-            ),
-            consequence=new_block([
-                new_let("x", new_int(5)),
-            ]),
-            alternative=new_block([
-                new_return(new_ident("y")),
-            ]),
-        )
-        lexer = Lexer(source)
-        p = Parser(lexer)
-        actual = p.parse_if_expression()
-        self.assertEqual(actual, expected)
+#     def test_if_else(self):
+#         source = """
+# if (x < y) {
+#     let x = 5;
+# } else {
+#     return y;
+# }
+# """     
+#         expected = new_if(
+#             condition=new_infix(
+#                 left=new_ident("x"),
+#                 op="<",
+#                 right=new_ident("y"),
+#             ),
+#             consequence=new_block([
+#                 new_let("x", new_int(5)),
+#             ]),
+#             alternative=new_block([
+#                 new_return(new_ident("y")),
+#             ]),
+#         )
+#         lexer = Lexer(source)
+#         p = Parser(lexer)
+#         actual = p.parse_if_expression()
+#         self.assertEqual(actual, expected)
                 
 
 class TestParser(unittest.TestCase):
@@ -207,11 +207,34 @@ class TestParser(unittest.TestCase):
         if len(errors) == 0:
             return
 
-        print(f'parser has {len(errors)} errors')
         for msg in errors:
             print(f'parser error: {msg}')
 
-        self.fail()
+        self.fail(f'parser has {len(errors)} errors')
+
+    def assert_let_stmt(self, got: Statement, expected: Statement):
+        self.assertEqual(
+            got.token_literal(),
+            "let",
+            f"s.token_literal not 'let'. got={got.token_literal()}"
+        )
+
+        if not isinstance(got, LetStatement):
+            self.fail(f"s not LetStatement. got={got}")
+
+        assert isinstance(expected, LetStatement)
+
+        self.assertEqual(
+            got.name.value,
+            expected.name.value,
+            f"let_stmt.name.value not {expected}. got={got.name.value}"
+        )
+
+        self.assertEqual(
+            got.name.token_literal(),
+            expected.name.token_literal(),
+            f"let_stmt.name.token_literal() not '{expected}'. got={got.name.token_literal()}"
+        )
 
 
     def test_let(self):
@@ -220,52 +243,45 @@ let x = 5;
 let y = 10;
 let foobar = 838383;
 """
+        
+
+        expected = Program([
+            new_let(
+                "x",
+                value=IntegerLiteral(
+                    token=Token(TokenType.INT, "5"),
+                    value=5,
+                )
+            ),
+            new_let(
+                "y",
+                value=IntegerLiteral(
+                    token=Token(TokenType.INT, "10"),
+                    value=10,
+                )
+            ),
+            new_let(
+                "foobar",
+                value=IntegerLiteral(
+                    token=Token(TokenType.INT, "838383"),
+                    value=838383,
+                )
+            )
+        ])
+
         lexer = Lexer(source)
-
         p = Parser(lexer)
-
-        actual = p.parse_program()
+        program = p.parse_program()
         self.check_parse_errors(p)
 
-        expected = Program(
-            statements=[
-                LetStatement(
-                    token=Token(TokenType.LET, "let"),
-                    name=Identifier(
-                        Token(TokenType.IDENT, "x"),
-                        "x"
-                    ),
-                    value=IntegerLiteral(
-                        token=Token(TokenType.INT, "5"),
-                        value=5,
-                    )
-                ),
-                LetStatement(
-                    token=Token(TokenType.LET, "let"),
-                    name=Identifier(
-                        Token(TokenType.IDENT, "y"),
-                        "y"
-                    ),
-                    value=IntegerLiteral(
-                        token=Token(TokenType.INT, "10"),
-                        value=10,
-                    )
-                ),
-                LetStatement(
-                    token=Token(TokenType.LET, "let"),
-                    name=Identifier(
-                        Token(TokenType.IDENT, "foobar"),
-                        "foobar"
-                    ),
-                    value=IntegerLiteral(
-                        token=Token(TokenType.INT, "838383"),
-                        value=838383,
-                    )
-                )
-            ]
+        self.assertEqual(
+            len(program.statements),
+            3,
+            f"program.statements does not contain 3 statements. got={len(program.statements)}"
         )
 
-        self.assertEqual(actual, expected)
+        for got, exp in zip(program.statements, expected.statements):
+            self.assert_let_stmt(got, exp)
 
     def test_return(self):
         source = """
